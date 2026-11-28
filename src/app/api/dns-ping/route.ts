@@ -14,6 +14,8 @@ import {
   selectReachableHost,
 } from "@/lib/network-guard";
 import { enforceCloudRateLimit } from "@/lib/rate-limit";
+import { extractRegistrableDomain, getAncestorDomains } from "@/lib/domain-utils";
+import { lookupIpNetworkIntel } from "@/lib/intel";
 import type {
   DnsCaaRecord,
   DnsPingResult,
@@ -425,7 +427,9 @@ function normalizeCaaRecords(raw: unknown): DnsCaaRecord[] {
 function evaluateDomainSecurity(
   txtRecords: string[],
   dmarcTxtRecords: string[],
-  caaRecords: DnsCaaRecord[]
+  dmarcInheritedFrom: string | null,
+  caaRecords: DnsCaaRecord[],
+  caaInheritedFrom: string | null
 ): DomainEmailSecurityPosture {
   const spfRecord =
     txtRecords.find((t) => /^v=spf1(\s|$)/i.test(t.trim()))?.trim() ?? null;
@@ -440,12 +444,20 @@ function evaluateDomainSecurity(
   const dmarcRecord =
     dmarcTxtRecords.find((t) => /^v=dmarc1(\s|;|$)/i.test(t.trim()))?.trim() ?? null;
   let dmarcPolicy: DomainEmailSecurityPosture["dmarc"]["policy"] = null;
+  let subdomainPolicy: DomainEmailSecurityPosture["dmarc"]["subdomainPolicy"] = null;
   if (dmarcRecord) {
-    const m = /(?:^|;\s*)p\s*=\s*(reject|quarantine|none)\b/i.exec(dmarcRecord);
-    if (m) {
-      dmarcPolicy = m[1].toLowerCase() as "reject" | "quarantine" | "none";
+    const pMatch = /(?:^|;\s*)p\s*=\s*(reject|quarantine|none)\b/i.exec(dmarcRecord);
+    if (pMatch) {
+      dmarcPolicy = pMatch[1].toLowerCase() as "reject" | "quarantine" | "none";
+    }
+    const spMatch = /(?:^|;\s*)sp\s*=\s*(reject|quarantine|none)\b/i.exec(dmarcRecord);
+    if (spMatch) {
+      subdomainPolicy = spMatch[1].toLowerCase() as "reject" | "quarantine" | "none";
     }
   }
+
+  const effectiveDmarcPolicy =
+    dmarcInheritedFrom && subdomainPolicy ? subdomainPolicy : dmarcPolicy;
 
   const issuers = Array.from(
     new Set(
@@ -464,12 +476,15 @@ function evaluateDomainSecurity(
     },
     dmarc: {
       present: Boolean(dmarcRecord),
-      policy: dmarcPolicy,
+      policy: effectiveDmarcPolicy,
+      ...(subdomainPolicy ? { subdomainPolicy } : {}),
+      ...(dmarcRecord && dmarcInheritedFrom ? { inheritedFrom: dmarcInheritedFrom } : {}),
       record: dmarcRecord,
     },
     caa: {
       present: caaRecords.length > 0,
       issuers,
+      ...(caaRecords.length > 0 && caaInheritedFrom ? { inheritedFrom: caaInheritedFrom } : {}),
     },
   };
 }
@@ -520,6 +535,25 @@ async function queryDmarcTxt(hostname: string, timeoutMs: number): Promise<strin
   }
 }
 
+async function queryCaaList(domain: string, timeoutMs: number): Promise<DnsCaaRecord[]> {
+  try {
+    const raw = await withRaceTimeout(dns.promises.resolveCaa(domain), timeoutMs);
+    return normalizeCaaRecords(raw);
+  } catch (err) {
+    if (!isFallbackEligibleDnsError(err)) {
+      return [];
+    }
+    try {
+      const fb = new dns.promises.Resolver();
+      fb.setServers(["1.1.1.1", "8.8.8.8"]);
+      const raw = await withRaceTimeout(fb.resolveCaa(domain), timeoutMs);
+      return normalizeCaaRecords(raw);
+    } catch {
+      return [];
+    }
+  }
+}
+
 async function queryDnsRecords(
   hostname: string,
   isIp: boolean,
@@ -539,7 +573,7 @@ async function queryDnsRecords(
   if (isIp) {
     return {
       records: emptyRecords,
-      domainSecurity: evaluateDomainSecurity([], [], []),
+      domainSecurity: evaluateDomainSecurity([], [], null, [], null),
       queryMs: 0,
       timedOut: false,
       resolverSource: "system",
@@ -627,12 +661,46 @@ async function queryDnsRecords(
       : [];
   const caaList = caaRes?.status === "fulfilled" ? normalizeCaaRecords(caaRes.value) : [];
 
+  // RFC 7489 & RFC 8659: Subdomain fallback to apex/parent domain for DMARC & CAA
+  let effectiveDmarcRecords = dmarcTxtRecords;
+  let dmarcInheritedFrom: string | null = null;
+  if (effectiveDmarcRecords.length === 0) {
+    const regDomain = extractRegistrableDomain(hostname);
+    if (regDomain && regDomain !== hostname.toLowerCase()) {
+      const parentDmarc = await queryDmarcTxt(regDomain, Math.min(1200, sysBudget));
+      if (parentDmarc.length > 0) {
+        effectiveDmarcRecords = parentDmarc;
+        dmarcInheritedFrom = regDomain;
+      }
+    }
+  }
+
+  let effectiveCaaList = caaList;
+  let caaInheritedFrom: string | null = null;
+  if (effectiveCaaList.length === 0) {
+    const ancestors = getAncestorDomains(hostname);
+    for (const anc of ancestors) {
+      const ancCaa = await queryCaaList(anc, Math.min(1000, sysBudget));
+      if (ancCaa.length > 0) {
+        effectiveCaaList = ancCaa;
+        caaInheritedFrom = anc;
+        break;
+      }
+    }
+  }
+
   return {
     queryMs,
     timedOut,
     resolverSource,
     recordErrors,
-    domainSecurity: evaluateDomainSecurity(txtList, dmarcTxtRecords, caaList),
+    domainSecurity: evaluateDomainSecurity(
+      txtList,
+      effectiveDmarcRecords,
+      dmarcInheritedFrom,
+      effectiveCaaList,
+      caaInheritedFrom
+    ),
     records: {
       A:
         aRes?.status === "fulfilled"
@@ -713,9 +781,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Query full DNS zone records AFTER latency pulses complete
+    // 3. Query full DNS zone records & IP network intel in parallel AFTER latency pulses complete
     const recordBudget = Math.min(3500, Math.max(900, Math.floor(deadline - performance.now())));
-    const dnsBundle = await queryDnsRecords(hostname, isIp, recordBudget);
+    const [dnsBundle, networkIntel] = await Promise.all([
+      queryDnsRecords(hostname, isIp, recordBudget),
+      lookupIpNetworkIntel(resolvedIp, Math.min(1600, recordBudget)),
+    ]);
     if (dnsBundle.timedOut) {
       timedOut = true;
     }
@@ -738,6 +809,7 @@ export async function POST(req: NextRequest) {
         : {}),
       records: dnsBundle.records,
       domainSecurity: dnsBundle.domainSecurity,
+      networkIntel,
       pulses,
       stats: {
         dns: computeStats(okPulses.map((p) => p.dnsMs)),

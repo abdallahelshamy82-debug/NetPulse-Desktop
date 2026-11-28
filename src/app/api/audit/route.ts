@@ -15,6 +15,7 @@ import {
   selectReachableHost,
 } from "@/lib/network-guard";
 import { enforceCloudRateLimit } from "@/lib/rate-limit";
+import { lookupDomainRdap, lookupIpNetworkIntel } from "@/lib/intel";
 import type {
   AuditResult,
   CertificateChainItem,
@@ -261,6 +262,192 @@ function inspectTls(
   });
 }
 
+function probeLegacyTlsVersion(
+  hostname: string,
+  resolvedIp: string,
+  family: 4 | 6,
+  port: number,
+  version: "TLSv1" | "TLSv1.1",
+  timeoutMs = 1700
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (supported: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(supported);
+    };
+
+    try {
+      const sniServerName = net.isIP(hostname) ? undefined : hostname;
+      const socket = tls.connect({
+        host: hostname,
+        port,
+        servername: sniServerName,
+        minVersion: version,
+        maxVersion: version,
+        ciphers: "DEFAULT:@SECLEVEL=0",
+        lookup: createPinnedLookup(resolvedIp, family),
+        rejectUnauthorized: false,
+      });
+
+      socket.setTimeout(timeoutMs, () => {
+        safeDestroySocket(socket);
+        finish(false);
+      });
+
+      socket.once("secureConnect", () => {
+        const proto = socket.getProtocol();
+        safeDestroySocket(socket);
+        finish(proto === version);
+      });
+
+      socket.once("error", () => {
+        safeDestroySocket(socket);
+        finish(false);
+      });
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+interface SecurityTxtResult {
+  present: boolean;
+  contact: string | null;
+  expires: string | null;
+}
+
+function fetchRawTextPinned(
+  urlString: string,
+  resolvedIp: string,
+  family: 4 | 6,
+  timeoutMs: number
+): Promise<{ statusCode: number; location?: string; contentType: string; body: string }> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(urlString);
+    if (parsed.protocol !== "https:") {
+      reject(new Error("Only HTTPS is allowed for security.txt"));
+      return;
+    }
+
+    const cleanHost = parsed.hostname.replace(/^\[|\]$/g, "");
+    const servername = !net.isIP(cleanHost) ? cleanHost : undefined;
+
+    const req = https.request(
+      {
+        hostname: cleanHost,
+        port: parsed.port || 443,
+        path: `${parsed.pathname || "/"}${parsed.search || ""}`,
+        method: "GET",
+        timeout: timeoutMs,
+        rejectUnauthorized: false,
+        agent: false,
+        lookup: createPinnedLookup(resolvedIp, family),
+        ...(servername ? { servername } : {}),
+        headers: {
+          "User-Agent": "NetPulse-Desktop/1.2 (+https://netpulse.local)",
+          Accept: "text/plain, */*;q=0.1",
+          "Accept-Encoding": "identity",
+          Connection: "close",
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let total = 0;
+        res.on("data", (chunk: Buffer) => {
+          if (total < 4096) {
+            const slice = chunk.subarray(0, 4096 - total);
+            chunks.push(slice);
+            total += slice.length;
+          }
+          if (total >= 4096) {
+            res.destroy();
+          }
+        });
+        const done = () => {
+          const ctRaw = res.headers["content-type"];
+          const contentType = Array.isArray(ctRaw) ? ctRaw.join("; ") : (ctRaw ?? "");
+          const locRaw = res.headers.location;
+          const location = Array.isArray(locRaw) ? locRaw[0] : locRaw;
+          resolve({
+            statusCode: res.statusCode ?? 0,
+            location: typeof location === "string" ? location : undefined,
+            contentType,
+            body: Buffer.concat(chunks).toString("utf8"),
+          });
+        };
+        res.once("end", done);
+        res.once("close", done);
+        res.on("error", () => done());
+      }
+    );
+
+    req.once("timeout", () => {
+      req.destroy(new Error("security.txt request timed out"));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function probeSecurityTxt(
+  hostname: string,
+  resolvedIp: string,
+  family: 4 | 6,
+  port: number,
+  allowPrivate: boolean,
+  timeoutMs = 1200
+): Promise<SecurityTxtResult> {
+  const missing: SecurityTxtResult = { present: false, contact: null, expires: null };
+  try {
+    const urlHost = net.isIPv6(hostname) ? `[${hostname}]` : hostname;
+    let currentUrl =
+      port === 443
+        ? `https://${urlHost}/.well-known/security.txt`
+        : `https://${urlHost}:${port}/.well-known/security.txt`;
+    let currentIp = resolvedIp;
+    let currentFamily: 4 | 6 = family;
+    let res = await fetchRawTextPinned(currentUrl, currentIp, currentFamily, timeoutMs);
+
+    if (res.location && [301, 302, 307, 308].includes(res.statusCode)) {
+      const nextUrl = new URL(res.location, currentUrl);
+      if (nextUrl.protocol !== "https:") return missing;
+      const nextHost = nextUrl.hostname.replace(/^\[|\]$/g, "");
+      if (nextHost !== hostname) {
+        const nextCandidates = await resolveAllValidatedHosts(nextHost, allowPrivate, 700);
+        const picked = await selectReachableHost(
+          nextCandidates,
+          nextUrl.port ? Number(nextUrl.port) : 443,
+          700
+        );
+        currentIp = picked.address;
+        currentFamily = picked.family;
+      }
+      currentUrl = nextUrl.toString();
+      res = await fetchRawTextPinned(currentUrl, currentIp, currentFamily, Math.min(900, timeoutMs));
+    }
+
+    if (res.statusCode !== 200 || !res.contentType.toLowerCase().includes("text/plain")) {
+      return missing;
+    }
+
+    const contactMatch = /^Contact:\s*(.+)$/im.exec(res.body);
+    if (!contactMatch) {
+      return missing;
+    }
+    const expiresMatch = /^Expires:\s*(.+)$/im.exec(res.body);
+
+    return {
+      present: true,
+      contact: contactMatch[1].trim().slice(0, 140),
+      expires: expiresMatch ? expiresMatch[1].trim().slice(0, 80) : null,
+    };
+  } catch {
+    return missing;
+  }
+}
+
 interface SingleHttpFetch {
   statusCode: number;
   statusMessage: string;
@@ -477,6 +664,8 @@ async function fetchHttpWithRedirects(
 
   const serverHeader = headerStr("server");
   const poweredByHeader = headerStr("x-powered-by");
+  const altSvcHeader = headerStr("alt-svc");
+  const http3Supported = Boolean(altSvcHeader && /\bh3(?:-\d+)?\s*=/i.test(altSvcHeader));
   const serverLeaksVersion = Boolean(serverHeader && /\/[0-9]+(\.[0-9]+)?/.test(serverHeader));
   const techDisclosureWarning = Boolean(poweredByHeader || serverLeaksVersion);
 
@@ -495,6 +684,7 @@ async function fetchHttpWithRedirects(
       serverHeader,
       poweredByHeader,
       techDisclosureWarning,
+      http3Supported,
       contentType: headerStr("content-type"),
     },
   };
@@ -858,8 +1048,12 @@ function computeGrade(
 
   const hasUnencryptedCookie = cookies.cookies.some((c) => c.issues.includes("missing_secure"));
   const hasUnsafeScriptCsp = cspCheck?.issueKey === "csp_script_unsafe";
+  const hasLegacyTls = Boolean(ssl.tls10Supported || ssl.tls11Supported);
   const highGrades = new Set<SecurityGrade>(["A+", "A", "A-", "B+"]);
 
+  if (hasLegacyTls && highGrades.has(grade)) {
+    grade = "B";
+  }
   if (hasUnencryptedCookie && hasUnsafeScriptCsp && highGrades.has(grade)) {
     return "B";
   }
@@ -898,28 +1092,43 @@ export async function POST(req: NextRequest) {
     const ipFamily = resolved.family;
 
     const tlsTimeout = Math.min(4500, Math.max(1500, Math.floor(deadline - performance.now() - 1800)));
+    const probeLegacy = port === 443 || port === 8443;
 
-    // Run pinned TLS inspection and SSRF-checked HTTPS header inspection in parallel
-    const [ssl, httpsOutcome] = await Promise.all([
-      inspectTls(hostname, resolvedIp, ipFamily, port, tlsTimeout),
-      fetchHttpWithRedirects(
-        hostname,
-        resolvedIp,
-        ipFamily,
-        port,
-        allowPrivate,
-        deadline,
-        "https:",
-        targetPath
-      ).catch((err: unknown) => {
-        if (err instanceof NetworkGuardError) {
-          throw err;
-        }
-        return {
-          error: err instanceof Error ? err.message : "HTTPS connection failed.",
-        };
-      }),
-    ]);
+    // Run pinned TLS inspection, legacy TLS downgrade probes, HTTP header inspection, RDAP, and ASN/GeoIP in parallel
+    const [ssl, httpsOutcome, tls10Supported, tls11Supported, domainRegistration, networkIntel] =
+      await Promise.all([
+        inspectTls(hostname, resolvedIp, ipFamily, port, tlsTimeout),
+        fetchHttpWithRedirects(
+          hostname,
+          resolvedIp,
+          ipFamily,
+          port,
+          allowPrivate,
+          deadline,
+          "https:",
+          targetPath
+        ).catch((err: unknown) => {
+          if (err instanceof NetworkGuardError) {
+            throw err;
+          }
+          return {
+            error: err instanceof Error ? err.message : "HTTPS connection failed.",
+          };
+        }),
+        probeLegacy
+          ? probeLegacyTlsVersion(hostname, resolvedIp, ipFamily, port, "TLSv1", 1700)
+          : Promise.resolve(false),
+        probeLegacy
+          ? probeLegacyTlsVersion(hostname, resolvedIp, ipFamily, port, "TLSv1.1", 1700)
+          : Promise.resolve(false),
+        lookupDomainRdap(hostname, 2200),
+        lookupIpNetworkIntel(resolvedIp, 1800),
+      ]);
+
+    if (ssl.available) {
+      ssl.tls10Supported = tls10Supported;
+      ssl.tls11Supported = tls11Supported;
+    }
 
     let httpOutcome = httpsOutcome;
 
@@ -988,6 +1197,26 @@ export async function POST(req: NextRequest) {
       } else if (ssl.protocol) {
         tlsScore += 3;
       }
+
+      if (ssl.tls10Supported || ssl.tls11Supported) {
+        tlsScore = Math.max(0, tlsScore - 8);
+      }
+    }
+
+    // Check /.well-known/security.txt (RFC 9116) if HTTPS succeeded and budget permits
+    const isHttpsFinal = ssl.available && httpOutcome.info.finalUrl.startsWith("https://");
+    if (isHttpsFinal) {
+      const remSecTxt = Math.floor(deadline - performance.now());
+      if (remSecTxt >= 1100) {
+        httpOutcome.info.securityTxt = await probeSecurityTxt(
+          hostname,
+          resolvedIp,
+          ipFamily,
+          port,
+          allowPrivate,
+          Math.min(1200, remSecTxt)
+        );
+      }
     }
 
     // Headers Score (max 50)
@@ -996,7 +1225,6 @@ export async function POST(req: NextRequest) {
 
     // Transport Hygiene Score (max 10) — zero for plaintext HTTP-only sites; penalizes insecure Set-Cookie flags & version leaks
     let transportScore = 0;
-    const isHttpsFinal = ssl.available && httpOutcome.info.finalUrl.startsWith("https://");
     if (isHttpsFinal && ssl.alpnProtocol === "h2") {
       httpOutcome.info.httpVersion = "2";
     }
@@ -1058,6 +1286,8 @@ export async function POST(req: NextRequest) {
       http: httpOutcome.info,
       headers,
       cookies,
+      domainRegistration,
+      networkIntel,
       issuesCount,
       ...(httpOutcome.timedOut ? { timedOut: true } : {}),
     };

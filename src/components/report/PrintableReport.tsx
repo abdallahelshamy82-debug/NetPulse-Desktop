@@ -254,7 +254,59 @@ function ReportDocumentBody({
                 <strong>{t.audit.validTo}:</strong>{" "}
                 <span className="font-mono">{formatDateTime(audit.ssl.validTo, lang)}</span>
               </span>
+              {typeof audit.ssl.tls10Supported === "boolean" && (
+                <span>
+                  <strong>{t.audit.legacyTlsLabel}:</strong>{" "}
+                  <span>
+                    {audit.ssl.tls10Supported || audit.ssl.tls11Supported
+                      ? t.audit.legacyTlsEnabled
+                      : t.audit.legacyTlsDisabled}
+                  </span>
+                </span>
+              )}
+              {audit.http.http3Supported && (
+                <span>
+                  <strong>HTTP/3:</strong> <span className="font-mono ltr-data">QUIC</span>
+                </span>
+              )}
+              {audit.http.securityTxt && (
+                <span>
+                  <strong>security.txt:</strong>{" "}
+                  <span>
+                    {audit.http.securityTxt.present
+                      ? t.audit.securityTxtPresent
+                      : t.audit.securityTxtMissing}
+                  </span>
+                </span>
+              )}
             </div>
+            {(audit.domainRegistration || audit.networkIntel) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 pt-1">
+                {audit.domainRegistration?.registrar && (
+                  <span>
+                    <strong>{t.audit.registrar}:</strong>{" "}
+                    <span>{audit.domainRegistration.registrar}</span>
+                  </span>
+                )}
+                {typeof audit.domainRegistration?.daysRemaining === "number" && (
+                  <span>
+                    <strong>{t.audit.domainExpires}:</strong>{" "}
+                    <span dir="ltr" className="font-mono inline-block ltr-data">
+                      {audit.domainRegistration.daysRemaining}
+                    </span>{" "}
+                    {t.common.days}
+                  </span>
+                )}
+                {audit.networkIntel?.asn && (
+                  <span>
+                    <strong>{t.audit.hostingAsn}:</strong>{" "}
+                    <span className="font-mono inline-block ltr-data">
+                      {audit.networkIntel.asn} ({audit.networkIntel.org || audit.networkIntel.countryCode})
+                    </span>
+                  </span>
+                )}
+              </div>
+            )}
             {audit.ssl.fingerprint256 && (
               <div className="space-y-0.5">
                 <div>
@@ -442,13 +494,21 @@ function ReportDocumentBody({
                 <span>
                   <strong>DMARC:</strong>{" "}
                   {matchingDns.domainSecurity.dmarc.present
-                    ? `p=${matchingDns.domainSecurity.dmarc.policy ?? "configured"}`
+                    ? `p=${matchingDns.domainSecurity.dmarc.policy ?? "configured"}${
+                        matchingDns.domainSecurity.dmarc.inheritedFrom
+                          ? ` (${matchingDns.domainSecurity.dmarc.inheritedFrom})`
+                          : ""
+                      }`
                     : "missing"}
                 </span>
                 <span>
                   <strong>CAA:</strong>{" "}
                   {matchingDns.domainSecurity.caa.present
-                    ? matchingDns.domainSecurity.caa.issuers.join(", ")
+                    ? `${matchingDns.domainSecurity.caa.issuers.join(", ")}${
+                        matchingDns.domainSecurity.caa.inheritedFrom
+                          ? ` (${matchingDns.domainSecurity.caa.inheritedFrom})`
+                          : ""
+                      }`
                     : "unrestricted"}
                 </span>
               </div>
@@ -504,7 +564,7 @@ function ReportDocumentBody({
       {/* Footer Disclaimer */}
       <div className="pt-4 border-t border-slate-300 text-[10px] text-slate-500 flex items-center justify-between gap-4">
         <span>{t.report.footerDisclaimer}</span>
-        <span className="font-mono shrink-0 ltr-data">NetPulse v1.1.0</span>
+        <span className="font-mono shrink-0 ltr-data">NetPulse v1.2.0</span>
       </div>
     </div>
   );

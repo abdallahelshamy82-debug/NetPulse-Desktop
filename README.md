@@ -1,9 +1,9 @@
-# NetPulse v1.1.0 (Web & Windows Desktop)
+# NetPulse v1.2.0 (Web & Windows Desktop)
 
 **Network Telemetry, SSL/TLS Auditing, DNS Profiling & Cybersecurity Diagnostic Suite**
 
 - **Live Web App (Vercel Production):** [https://netpulse-desktop-six.vercel.app](https://netpulse-desktop-six.vercel.app)
-- **GitHub Releases (Windows Desktop):** [Latest Release](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)
+- **GitHub Releases (Windows Desktop):** [Latest Release (`v1.2.0`)](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)
 
 NetPulse is a hybrid **Next.js 15 (App Router)** + **Electron 35** diagnostic workbench engineered around real Node.js network sockets (`tls`, `https`, `http`, `dns`, `net`) and native OS hardware telemetry — with **zero mock data**. It ships both as a purpose-built **Web diagnostic platform** (with shareable `?target=...&tab=...` links, Cloud Probe region badges, client-side Browser RTT comparison, and sliding-window rate limiting) and as a standalone **Windows Desktop application** from a single codebase.
 
@@ -25,11 +25,11 @@ NetPulse is a hybrid **Next.js 15 (App Router)** + **Electron 35** diagnostic wo
 ## Core Diagnostic Modules
 
 1. **Live SSL/TLS & Security Headers Auditor (`/api/audit`)**
-   - Performs direct Node.js `tls.connect` handshakes (with `ALPN` `HTTP/2` negotiation) and pinned HTTPS requests to inspect the full OpenSSL certificate chain (`subjectCN`, `issuerCN`, intermediate/root expiry walk), SHA-256 fingerprint, Subject Alternative Names (SANs), negotiated protocol (`TLSv1.3` / `TLSv1.2`), cipher suite, and key strength.
-   - Evaluates weighted security headers (`Strict-Transport-Security`, directive-aware `Content-Security-Policy` separating `script-src` vs `style-src`, `X-Frame-Options` + CSP `frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), flags `Server` / `X-Powered-By` version disclosure, audits `Set-Cookie` flags (`Secure`, `HttpOnly` on sensitive cookies, `SameSite`), falls back to plaintext HTTP when port 443 is unavailable, and caps untrusted, expired, or MITM chains honestly at **Grade F (`<= 35/100`)**.
+   - Performs direct Node.js `tls.connect` handshakes (with `ALPN` `HTTP/2` negotiation, active **TLS 1.0 / TLS 1.1 deprecation downgrade checks**, `Alt-Svc` **HTTP/3 QUIC** detection, and `/.well-known/security.txt` RFC 9116 lookup) plus pinned HTTPS requests to inspect the full OpenSSL certificate chain, SHA-256 fingerprint, Subject Alternative Names (SANs), cipher suite, **RDAP Domain Expiry / Registrar**, and **IP ASN / GeoIP network intelligence**.
+   - Evaluates weighted security headers (`Strict-Transport-Security`, directive-aware `Content-Security-Policy` separating `script-src` vs `style-src`, `X-Frame-Options` + CSP `frame-ancestors`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), flags `Server` / `X-Powered-By` version disclosure, audits `Set-Cookie` flags (`Secure`, `HttpOnly` on sensitive cookies, `SameSite`), caps untrusted/expired chains at **Grade F (`<= 35/100`)**, and caps deprecated TLS 1.0/1.1 servers at **Grade B**.
 
 2. **DNS Radar, Email/CAA Security & Multi-Stage Latency Telemetry (`/api/dns-ping`)**
-   - Extracts live `A`, `AAAA`, `MX`, `TXT`, `NS`, `CNAME`, `CAA`, and `SOA` zone records alongside **Email Spoofing & CA Authorization posture (`SPF`, `_dmarc`, `CAA`)** and consecutive single-socket `DNS / TCP / TLS / HTTP TTFB` lifecycle pulses, min/avg/max/jitter statistics, and interactive SVG charting (`LatencyChart`).
+   - Extracts live `A`, `AAAA`, `MX`, `TXT`, `NS`, `CNAME`, `CAA`, and `SOA` zone records alongside **Email Spoofing & CA Authorization posture (`SPF`, `_dmarc`, `CAA` with RFC 7489 / RFC 8659 subdomain inheritance)** and consecutive single-socket `DNS / TCP / TLS / HTTP TTFB` lifecycle pulses, min/avg/max/jitter statistics, and interactive SVG charting (`LatencyChart`).
    - Isolates pure OS `dns.promises.lookup` latency from Anycast enrichment, pairs Cloud Node probes with live client-side **Browser RTT** comparison in Web mode, automatically falls back to public resolvers (`1.1.1.1` / `8.8.8.8`) if local OS DNS fails on large `TXT` payloads, and surfaces an **OS Cache** badge when DNS resolves from local cache (`< 2 ms`).
 
 3. **Paced TCP Port Scanner & Service Banner Grabbing (`/api/port-scan`)**

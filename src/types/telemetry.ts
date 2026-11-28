@@ -33,6 +33,8 @@ export interface SslDetails {
   authorizationError: string | null;
   protocol: string | null;
   alpnProtocol?: string | null;
+  tls10Supported?: boolean;
+  tls11Supported?: boolean;
   cipherName: string | null;
   cipherVersion: string | null;
   subject: CertificateParty;
@@ -79,7 +81,29 @@ export interface HttpResponseInfo {
   serverHeader: string | null;
   poweredByHeader: string | null;
   techDisclosureWarning?: boolean;
+  http3Supported?: boolean;
+  securityTxt?: {
+    present: boolean;
+    contact: string | null;
+    expires: string | null;
+  };
   contentType: string | null;
+}
+
+export interface DomainRegistrationInfo {
+  domain: string;
+  registrar: string | null;
+  registeredAt: string | null;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+}
+
+export interface EndpointNetworkIntel {
+  asn: string | null;
+  org: string | null;
+  country: string | null;
+  countryCode: string | null;
+  city: string | null;
 }
 
 export interface AuditScoreBreakdown {
@@ -124,6 +148,8 @@ export interface AuditResult {
   http: HttpResponseInfo;
   headers: SecurityHeaderCheck[];
   cookies: CookieAuditSummary;
+  domainRegistration?: DomainRegistrationInfo | null;
+  networkIntel?: EndpointNetworkIntel | null;
   issuesCount: {
     fail: number;
     warn: number;
@@ -178,11 +204,14 @@ export interface DomainEmailSecurityPosture {
   dmarc: {
     present: boolean;
     policy: "reject" | "quarantine" | "none" | null;
+    subdomainPolicy?: "reject" | "quarantine" | "none" | null;
+    inheritedFrom?: string | null;
     record: string | null;
   };
   caa: {
     present: boolean;
     issuers: string[];
+    inheritedFrom?: string | null;
   };
 }
 
@@ -219,6 +248,7 @@ export interface DnsPingResult {
   recordErrors?: Partial<Record<DnsRecordTypeKey, string>>;
   records: DnsRecordsBundle;
   domainSecurity?: DomainEmailSecurityPosture;
+  networkIntel?: EndpointNetworkIntel | null;
   pulses: LatencyPulse[];
   stats: {
     dns: LatencyStats;

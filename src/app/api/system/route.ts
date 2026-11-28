@@ -45,6 +45,7 @@ let pdhState: {
   txBytesPerSec: null,
   lastUpdatedAt: 0,
 };
+let pdhWaiters: Array<() => void> = [];
 
 let prevLinuxNet: { rxBytes: number; txBytes: number; at: number } | null = null;
 
@@ -218,6 +219,11 @@ function ensureLocalWindowsPdh() {
             txBytesPerSec: sawNet ? Math.round(txSum) : pdhState.txBytesPerSec,
             lastUpdatedAt: Date.now(),
           };
+          if (pdhWaiters.length > 0) {
+            const pending = pdhWaiters;
+            pdhWaiters = [];
+            for (const wake of pending) wake();
+          }
         }
       }
     });
@@ -231,6 +237,28 @@ function ensureLocalWindowsPdh() {
   } catch {
     pdhChild = null;
   }
+}
+
+function waitForFirstLocalPdhSample(maxWaitMs = 2600): Promise<void> {
+  if (
+    process.platform !== "win32" ||
+    process.env.ELECTRON_RUN_AS_NODE === "1" ||
+    pdhState.lastUpdatedAt > 0 ||
+    !pdhChild
+  ) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, maxWaitMs);
+    pdhWaiters.push(done);
+  });
 }
 
 async function getMemoryStats() {
@@ -396,6 +424,7 @@ export async function GET(req: NextRequest) {
       getMemoryStats(),
       getDiskStats(),
       sampleLinuxNetworkThroughput(),
+      waitForFirstLocalPdhSample(2600),
     ]);
     const cpus = os.cpus();
     const baseSpeedMhz = cpus[0]?.speed || 0;

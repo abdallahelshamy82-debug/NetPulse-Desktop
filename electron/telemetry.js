@@ -18,6 +18,7 @@ let pdhState = {
 };
 let pdhLineBuffer = "";
 let cachedServerRssBytes = 0;
+let pdhWaiters = [];
 
 let prevLinuxNet = null;
 
@@ -176,7 +177,29 @@ function processTypeperfLine(line) {
       txBytesPerSec: sawNet ? Math.round(txSum) : pdhState.txBytesPerSec,
       lastUpdatedAt: Date.now(),
     };
+    if (pdhWaiters.length > 0) {
+      const pending = pdhWaiters;
+      pdhWaiters = [];
+      for (const wake of pending) wake();
+    }
   }
+}
+
+function waitForFirstPdhSample(maxWaitMs = 2600) {
+  if (process.platform !== "win32" || pdhState.lastUpdatedAt > 0 || !typeperfProcess) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(done, maxWaitMs);
+    pdhWaiters.push(done);
+  });
 }
 
 function startWindowsPdhCollector() {
@@ -247,6 +270,11 @@ function stopTelemetryCollector() {
   pdhColRoles = [];
   pdhLineBuffer = "";
   cachedServerRssBytes = 0;
+  if (pdhWaiters.length > 0) {
+    const pending = pdhWaiters;
+    pdhWaiters = [];
+    for (const wake of pending) wake();
+  }
 }
 
 function fetchServerRssBytes(serverUrl) {
@@ -479,6 +507,7 @@ async function getSystemTelemetry(electronApp, serverUrl) {
     getMemoryStats(electronApp, serverUrl),
     getDiskStats(),
     sampleLinuxNetworkThroughput(),
+    waitForFirstPdhSample(2600),
   ]);
 
   const cpus = os.cpus();

@@ -389,6 +389,29 @@ export function SslAuditPanel({
                       {result.ssl.alpnProtocol === "h2" ? " • HTTP/2" : ""}
                     </span>
                   )}
+                  {result.http.http3Supported && (
+                    <span
+                      dir={proseDir}
+                      className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-500/15 text-violet-600 dark:text-violet-400 border border-violet-500/25"
+                    >
+                      {t.audit.http3Badge}
+                    </span>
+                  )}
+                  {typeof result.ssl.tls10Supported === "boolean" && (
+                    <span
+                      dir={proseDir}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                        result.ssl.tls10Supported || result.ssl.tls11Supported
+                          ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/25"
+                          : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
+                      }`}
+                    >
+                      {t.audit.legacyTlsLabel}:{" "}
+                      {result.ssl.tls10Supported || result.ssl.tls11Supported
+                        ? t.audit.legacyTlsEnabled
+                        : t.audit.legacyTlsDisabled}
+                    </span>
+                  )}
                   <span
                     className={`px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
                       result.ssl.authorized &&
@@ -748,8 +771,113 @@ export function SslAuditPanel({
                   </span>
                 </div>
               </div>
+              {result.http.securityTxt && (
+                <div className="p-2.5 rounded-lg bg-canvas-subtle border border-stroke sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div dir={proseDir} className={`text-[10px] text-ink-muted ${isAr ? "text-right" : ""}`}>
+                      {t.audit.securityTxtLabel}
+                    </div>
+                    {result.http.securityTxt.contact && (
+                      <div className="text-[11px] font-mono text-ink-secondary mt-0.5 break-all ltr-data">
+                        {result.http.securityTxt.contact}
+                      </div>
+                    )}
+                  </div>
+                  <span
+                    dir={proseDir}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                      result.http.securityTxt.present
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25"
+                        : "bg-canvas text-ink-muted border-stroke"
+                    }`}
+                  >
+                    {result.http.securityTxt.present
+                      ? t.audit.securityTxtPresent
+                      : t.audit.securityTxtMissing}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
+
+          {/* Domain Registration & Hosting Network (RDAP / ASN) */}
+          {(result.domainRegistration || result.networkIntel) && (
+            <div className="rounded-xl bg-canvas-elevated border border-stroke p-4 shadow-panel">
+              <div className="flex items-center gap-2 text-xs font-bold text-ink mb-3">
+                <Globe className="w-4 h-4 text-emerald-500" />
+                <h2 dir={proseDir}>{t.audit.domainIntelTitle}</h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-2.5 rounded-lg bg-canvas-subtle border border-stroke">
+                  <div dir={proseDir} className={`text-[10px] text-ink-muted ${isAr ? "text-right" : ""}`}>
+                    {t.audit.registrar}
+                  </div>
+                  <div className="text-xs font-semibold text-ink mt-0.5 truncate">
+                    {result.domainRegistration?.registrar || "—"}
+                  </div>
+                  {result.domainRegistration?.domain && (
+                    <div className="text-[10px] font-mono text-ink-muted mt-0.5 ltr-data">
+                      {result.domainRegistration.domain}
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-canvas-subtle border border-stroke">
+                  <div dir={proseDir} className={`text-[10px] text-ink-muted ${isAr ? "text-right" : ""}`}>
+                    {t.audit.domainExpires}
+                  </div>
+                  <div dir={proseDir} className={`text-xs font-mono font-bold text-ink mt-0.5 ${isAr ? "text-right" : ""}`}>
+                    {result.domainRegistration?.daysRemaining !== null &&
+                    result.domainRegistration?.daysRemaining !== undefined ? (
+                      <>
+                        <span className="inline-block ltr-data text-cyan-500">
+                          {result.domainRegistration.daysRemaining}
+                        </span>{" "}
+                        {t.common.days}
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  {result.domainRegistration?.expiresAt && (
+                    <div className="text-[10px] font-mono text-ink-muted mt-0.5 ltr-data truncate">
+                      {formatDateTime(result.domainRegistration.expiresAt, lang)}
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-canvas-subtle border border-stroke">
+                  <div dir={proseDir} className={`text-[10px] text-ink-muted ${isAr ? "text-right" : ""}`}>
+                    {t.audit.hostingAsn}
+                  </div>
+                  <div className="text-xs font-semibold text-ink mt-0.5 truncate">
+                    {result.networkIntel?.org || "—"}
+                  </div>
+                  {result.networkIntel?.asn && (
+                    <div className="text-[10px] font-mono text-cyan-500 mt-0.5 ltr-data">
+                      {result.networkIntel.asn}
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-2.5 rounded-lg bg-canvas-subtle border border-stroke">
+                  <div dir={proseDir} className={`text-[10px] text-ink-muted ${isAr ? "text-right" : ""}`}>
+                    {t.audit.serverLocation}
+                  </div>
+                  <div className="text-xs font-semibold text-ink mt-0.5 truncate">
+                    {result.networkIntel?.country || "—"}
+                  </div>
+                  {(result.networkIntel?.city || result.networkIntel?.countryCode) && (
+                    <div className="text-[10px] font-mono text-ink-muted mt-0.5 ltr-data truncate">
+                      {[result.networkIntel.city, result.networkIntel.countryCode]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Cookie Security Audit (Set-Cookie) */}
           <div className="rounded-xl bg-canvas-elevated border border-stroke p-4 shadow-panel">

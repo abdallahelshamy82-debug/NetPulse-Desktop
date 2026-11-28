@@ -304,6 +304,9 @@ export function DnsRadarPanel({
               </div>
               <span className="text-[11px] font-mono text-ink-muted ltr-data">
                 {result.hostname} {result.resolvedIp ? `→ ${result.resolvedIp}` : ""}
+                {result.networkIntel?.asn
+                  ? ` • ${result.networkIntel.asn}${result.networkIntel.countryCode ? ` (${result.networkIntel.countryCode})` : ""}`
+                  : ""}
               </span>
             </div>
           )}
@@ -582,6 +585,17 @@ export function DnsRadarPanel({
                   <div className="text-[11px] font-mono text-ink-secondary break-all ltr-data line-clamp-2">
                     {result.domainSecurity.dmarc.record ?? "—"}
                   </div>
+                  {result.domainSecurity.dmarc.inheritedFrom && (
+                    <div
+                      dir={proseDir}
+                      className={`text-[10px] text-cyan-600 dark:text-cyan-400 font-medium ${isAr ? "text-right" : ""}`}
+                    >
+                      {t.dns.inheritedFrom}:{" "}
+                      <span className="font-mono inline-block ltr-data">
+                        {result.domainSecurity.dmarc.inheritedFrom}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* CAA Card */}
@@ -608,9 +622,22 @@ export function DnsRadarPanel({
                     )}
                   </div>
                   {result.domainSecurity.caa.present ? (
-                    <div className="text-[11px] font-mono text-ink-secondary break-all ltr-data line-clamp-2">
-                      {result.domainSecurity.caa.issuers.join(", ")}
-                    </div>
+                    <>
+                      <div className="text-[11px] font-mono text-ink-secondary break-all ltr-data line-clamp-2">
+                        {result.domainSecurity.caa.issuers.join(", ")}
+                      </div>
+                      {result.domainSecurity.caa.inheritedFrom && (
+                        <div
+                          dir={proseDir}
+                          className={`text-[10px] text-cyan-600 dark:text-cyan-400 font-medium ${isAr ? "text-right" : ""}`}
+                        >
+                          {t.dns.inheritedFrom}:{" "}
+                          <span className="font-mono inline-block ltr-data">
+                            {result.domainSecurity.caa.inheritedFrom}
+                          </span>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div
                       dir={proseDir}

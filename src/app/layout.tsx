@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic, JetBrains_Mono } from "next/font/google";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
@@ -16,12 +17,77 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const siteUrl = getSiteUrl();
+
 export const metadata: Metadata = {
-  title: "NetPulse — Network Telemetry, SSL/TLS & DNS Diagnostic Suite",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "NetPulse — Network Telemetry, SSL/TLS & DNS Diagnostic Suite",
+    template: "%s | NetPulse",
+  },
   description:
-    "Live SSL/TLS certificate & security headers auditor, DNS radar, paced TCP port scanner, and native Windows hardware telemetry.",
+    "Live SSL/TLS certificate & security headers auditor, TLS 1.0/1.1 & HTTP/3 check, DNS radar (SPF/DMARC/CAA), RDAP & ASN lookup, TCP port scanner, and Arabic/English PDF security reports.",
+  keywords: [
+    "SSL Checker",
+    "TLS 1.3 Audit",
+    "HTTP Security Headers Analyzer",
+    "DNS Lookup SPF DMARC CAA",
+    "TCP Port Scanner",
+    "Network Latency TTFB",
+    "RDAP Domain Expiry",
+    "فحص شهادات SSL",
+    "فحص أمان المواقع",
+    "فحص DNS و DMARC",
+    "NetPulse",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "NetPulse",
+    title: "NetPulse — SSL/TLS, Security Headers, DNS Radar & Port Scanner",
+    description:
+      "Real-time Node.js TLS, HTTP/2 & HTTP/3, SPF/DMARC/CAA DNS, RDAP/ASN, and TCP socket cybersecurity diagnostics.",
+    locale: "en_US",
+    alternateLocale: ["ar_EG"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NetPulse — SSL/TLS, DNS & Cybersecurity Diagnostic Suite",
+    description:
+      "Live OpenSSL handshake, security headers grading, SPF/DMARC/CAA DNS radar, TCP banner grabbing & printable PDF reports.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: "/icon.svg",
+  },
+};
+
+const jsonLdSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "NetPulse",
+  url: siteUrl,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Web, Windows 10/11",
+  inLanguage: ["en", "ar"],
+  description:
+    "Live SSL/TLS, HTTP Security Headers, DNS (SPF/DMARC/CAA), RDAP/ASN, and TCP Port cybersecurity diagnostic platform.",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
   },
 };
 
@@ -61,6 +127,10 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: initThemeScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchema) }}
+        />
       </head>
       <body className="font-sans antialiased overflow-hidden bg-canvas text-ink selection:bg-cyan-500/25 selection:text-cyan-400">
         {children}
