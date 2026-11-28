@@ -1,8 +1,8 @@
 {
   "name": "netpulse-desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "NetPulse Desktop — Network Telemetry, SSL & Cybersecurity Diagnostic Suite",
-  "author": "NetPulse Engineering",
+  "author": "Magixa <support@magixa.tech>",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
@@ -44,7 +44,8 @@
   "build": {
     "appId": "com.netpulse.desktop",
     "productName": "NetPulse Desktop",
-    "copyright": "Copyright © 2026 NetPulse Desktop",
+    "copyright": "Copyright © 2026 Magixa (magixa.tech)",
+    "afterPack": "scripts/after-pack.js",
     "directories": {
       "output": "dist-electron"
     },
@@ -65,18 +66,25 @@
         {
           "target": "nsis",
           "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
         }
       ]
     },
     "nsis": {
+      "artifactName": "NetPulse-Desktop-Setup.exe",
       "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "license": "LICENSE.txt",
+      "installerIcon": "electron/assets/icon.ico",
+      "uninstallerIcon": "electron/assets/icon.ico",
+      "installerHeaderIcon": "electron/assets/icon.ico",
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "NetPulse Desktop",
+      "uninstallDisplayName": "NetPulse Desktop",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
     }
   }
 }

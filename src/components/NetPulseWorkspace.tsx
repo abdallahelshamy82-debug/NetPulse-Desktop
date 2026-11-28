@@ -531,7 +531,7 @@ export function NetPulseWorkspace() {
   // Export Structured JSON Report
   const handleExportJson = useCallback(() => {
     const bundle = {
-      exportedBy: isElectron ? "NetPulse Desktop v1.2.0" : "NetPulse Web v1.2.0",
+      exportedBy: isElectron ? "NetPulse Desktop v1.2.1" : "NetPulse Web v1.2.1",
       exportedAt: new Date().toISOString(),
       target,
       audit: auditResult,
@@ -758,7 +758,7 @@ export function NetPulseWorkspace() {
                 </strong>
               </span>
             )}
-            <span className="font-mono inline-block ltr-data">v1.2.0</span>
+            <span className="font-mono inline-block ltr-data">v1.2.1</span>
           </div>
         </footer>
       </div>

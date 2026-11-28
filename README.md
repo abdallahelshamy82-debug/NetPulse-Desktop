@@ -1,9 +1,9 @@
-# NetPulse v1.2.0 (Web & Windows Desktop)
+# NetPulse v1.2.1 (Web & Windows Desktop)
 
 **Network Telemetry, SSL/TLS Auditing, DNS Profiling & Cybersecurity Diagnostic Suite**
 
 - **Live Web App (Custom Domain & Vercel):** [https://netpulse.magixa.tech](https://netpulse.magixa.tech) ([Vercel Mirror](https://netpulse-desktop-six.vercel.app))
-- **GitHub Releases (Windows Desktop):** [Latest Release (`v1.2.0`)](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)
+- **Direct Windows Installer (`.exe`):** [Download `NetPulse-Desktop-Setup.exe`](https://netpulse.magixa.tech/download/windows) | [GitHub Releases](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)
 
 NetPulse is a hybrid **Next.js 15 (App Router)** + **Electron 35** diagnostic workbench engineered around real Node.js network sockets (`tls`, `https`, `http`, `dns`, `net`) and native OS hardware telemetry — with **zero mock data**. It ships both as a purpose-built **Web diagnostic platform** (with shareable `?target=...&tab=...` links, Cloud Probe region badges, client-side Browser RTT comparison, and sliding-window rate limiting) and as a standalone **Windows Desktop application** from a single codebase.
 
@@ -106,11 +106,10 @@ npm run electron:dist
 
 ---
 
-## Download (Windows Desktop v1.0.0)
+## Download (Windows Desktop v1.2.1)
 
-Download the pre-built x64 binaries directly from **[GitHub Releases v1.0.0](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/tag/v1.0.0)**:
+Download and run the standard Windows Setup Wizard directly from **`netpulse.magixa.tech`** or **[GitHub Releases](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)**:
 
-- **Windows Installer (NSIS x64 — 155.71 MB):** [`NetPulse.Desktop.Setup.1.0.0.exe`](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/download/v1.0.0/NetPulse.Desktop.Setup.1.0.0.exe)
-- **Windows Portable (x64 — 155.49 MB):** [`NetPulse.Desktop.1.0.0.exe`](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/download/v1.0.0/NetPulse.Desktop.1.0.0.exe)
+- **Windows Installer (NSIS Setup Wizard x64):** [`NetPulse-Desktop-Setup.exe`](https://netpulse.magixa.tech/download/windows)
 
-> **Packaging & SmartScreen Note:** `package.json` sets `"signAndEditExecutable": false` so Windows builds succeed offline without requiring Windows Developer Mode for `winCodeSign` symlink extraction. Because release binaries are unsigned portfolio builds unless you supply a code-signing certificate, Windows SmartScreen may prompt *More info -> Run anyway* on first launch.
+> **Packaging & SmartScreen Note:** `package.json` uses a custom `scripts/after-pack.js` (`rcedit`) hook to embed the NetPulse application icon and Magixa PE version metadata directly into `NetPulse Desktop.exe` and `NetPulse-Desktop-Setup.exe` without requiring Windows Developer Mode for `winCodeSign` symlink extraction. Because release binaries are unsigned portfolio builds unless you supply an Authenticode code-signing certificate, Windows SmartScreen may prompt *More info -> Run anyway* on first launch.

@@ -318,6 +318,10 @@ ipcMain.handle("window:export-pdf", async (event, suggestedName) => {
   }
 });
 
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.netpulse.desktop");
+}
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();

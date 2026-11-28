@@ -18,8 +18,7 @@ import {
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n";
 
-export const DESKTOP_RELEASE_URL =
-  "https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest";
+export const DESKTOP_RELEASE_URL = "/download/windows";
 
 interface DesktopTitleBarProps {
   t: Dictionary;
@@ -226,8 +225,6 @@ export function DesktopTitleBar({
         {!isElectron ? (
           <a
             href={DESKTOP_RELEASE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
             className="hidden sm:inline-flex items-center gap-1.5 h-7 px-2.5 ms-1 rounded-md text-[11px] font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-glowCyan transition-colors"
           >
             <Download className="w-3 h-3" />

@@ -200,8 +200,6 @@ export const DesktopSidebar = React.memo(function DesktopSidebar({
             </p>
             <a
               href={DESKTOP_RELEASE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               className="w-full h-8 px-3 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-600 dark:text-cyan-400 text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
