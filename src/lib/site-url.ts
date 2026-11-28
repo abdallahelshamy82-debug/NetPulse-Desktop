@@ -1,4 +1,4 @@
-const FALLBACK_SITE_URL = "https://netpulse-desktop-six.vercel.app";
+const FALLBACK_SITE_URL = "https://netpulse.magixa.tech";
 
 /**
  * Resolves the canonical public origin for metadata, sitemap, robots, and OpenGraph URLs.

@@ -61,10 +61,21 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "16px", fontSize: "18px", color: "#34D399" }}>
-          <span>• TLSv1.3 &amp; Cipher Inspection</span>
-          <span>• Real Socket TTFB Telemetry</span>
-          <span>• Bilingual EN / AR</span>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: "18px",
+            color: "#34D399",
+          }}
+        >
+          <div style={{ display: "flex", gap: "18px" }}>
+            <span>• TLSv1.3 &amp; Cipher Inspection</span>
+            <span>• Real Socket TTFB Telemetry</span>
+            <span>• Bilingual EN / AR</span>
+          </div>
+          <span style={{ color: "#22D3EE", fontWeight: 700 }}>netpulse.magixa.tech</span>
         </div>
       </div>
     ),

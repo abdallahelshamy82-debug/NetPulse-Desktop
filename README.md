@@ -2,7 +2,7 @@
 
 **Network Telemetry, SSL/TLS Auditing, DNS Profiling & Cybersecurity Diagnostic Suite**
 
-- **Live Web App (Vercel Production):** [https://netpulse-desktop-six.vercel.app](https://netpulse-desktop-six.vercel.app)
+- **Live Web App (Custom Domain & Vercel):** [https://netpulse.magixa.tech](https://netpulse.magixa.tech) ([Vercel Mirror](https://netpulse-desktop-six.vercel.app))
 - **GitHub Releases (Windows Desktop):** [Latest Release (`v1.2.0`)](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)
 
 NetPulse is a hybrid **Next.js 15 (App Router)** + **Electron 35** diagnostic workbench engineered around real Node.js network sockets (`tls`, `https`, `http`, `dns`, `net`) and native OS hardware telemetry — with **zero mock data**. It ships both as a purpose-built **Web diagnostic platform** (with shareable `?target=...&tab=...` links, Cloud Probe region badges, client-side Browser RTT comparison, and sliding-window rate limiting) and as a standalone **Windows Desktop application** from a single codebase.

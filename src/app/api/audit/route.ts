@@ -346,7 +346,7 @@ function fetchRawTextPinned(
         lookup: createPinnedLookup(resolvedIp, family),
         ...(servername ? { servername } : {}),
         headers: {
-          "User-Agent": "NetPulse-Desktop/1.2 (+https://netpulse.local)",
+          "User-Agent": "NetPulse-Desktop/1.2 (+https://netpulse.magixa.tech)",
           Accept: "text/plain, */*;q=0.1",
           "Accept-Encoding": "identity",
           Connection: "close",
@@ -491,7 +491,7 @@ function performSingleRequest(
         lookup: createPinnedLookup(resolvedIp, family),
         ...(servername ? { servername } : {}),
         headers: {
-          "User-Agent": "NetPulse-Desktop/1.0 (+https://netpulse.local)",
+          "User-Agent": "NetPulse-Desktop/1.0 (+https://netpulse.magixa.tech)",
           Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
           "Accept-Encoding": "identity",
           Connection: "close",

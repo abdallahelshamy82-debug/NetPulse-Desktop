@@ -35,18 +35,26 @@ export const metadata: Metadata = {
     "TCP Port Scanner",
     "Network Latency TTFB",
     "RDAP Domain Expiry",
+    "Magixa",
+    "NetPulse Magixa",
+    "netpulse.magixa.tech",
     "فحص شهادات SSL",
     "فحص أمان المواقع",
     "فحص DNS و DMARC",
+    "فحص المنافذ TCP",
+    "سرعة الاستجابة TTFB",
     "NetPulse",
   ],
+  authors: [{ name: "Magixa", url: "https://magixa.tech" }],
+  creator: "Magixa",
+  publisher: "Magixa",
   alternates: {
     canonical: "/",
   },
   openGraph: {
     type: "website",
-    url: "/",
-    siteName: "NetPulse",
+    url: siteUrl,
+    siteName: "NetPulse by Magixa",
     title: "NetPulse — SSL/TLS, Security Headers, DNS Radar & Port Scanner",
     description:
       "Real-time Node.js TLS, HTTP/2 & HTTP/3, SPF/DMARC/CAA DNS, RDAP/ASN, and TCP socket cybersecurity diagnostics.",
@@ -82,6 +90,11 @@ const jsonLdSchema = {
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Web, Windows 10/11",
   inLanguage: ["en", "ar"],
+  author: {
+    "@type": "Organization",
+    name: "Magixa",
+    url: "https://magixa.tech",
+  },
   description:
     "Live SSL/TLS, HTTP Security Headers, DNS (SPF/DMARC/CAA), RDAP/ASN, and TCP Port cybersecurity diagnostic platform.",
   offers: {
