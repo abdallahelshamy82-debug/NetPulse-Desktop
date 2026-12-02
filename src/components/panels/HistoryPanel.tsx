@@ -179,7 +179,10 @@ export function HistoryPanel({
                     </div>
                     <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-ink-secondary">
                       <span>{entry.summary}</span>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-ink-muted">
+                      <span
+                        suppressHydrationWarning
+                        className="inline-flex items-center gap-1 text-[11px] font-mono text-ink-muted"
+                      >
                         <Clock className="w-3 h-3" />
                         {formatDateTime(entry.scannedAt, lang)}
                       </span>

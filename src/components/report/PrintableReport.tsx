@@ -138,7 +138,7 @@ function ReportDocumentBody({
           <div className="text-[10px] uppercase font-semibold text-slate-500">
             {t.report.reportDate}
           </div>
-          <div className="font-mono text-slate-800 mt-0.5">
+          <div suppressHydrationWarning className="font-mono text-slate-800 mt-0.5">
             {formatDateTime(audit?.scannedAt ?? dns?.scannedAt ?? ports?.scannedAt ?? null, lang)}
           </div>
         </div>
@@ -248,11 +248,15 @@ function ReportDocumentBody({
               </span>
               <span>
                 <strong>{t.audit.validFrom}:</strong>{" "}
-                <span className="font-mono">{formatDateTime(audit.ssl.validFrom, lang)}</span>
+                <span suppressHydrationWarning className="font-mono">
+                  {formatDateTime(audit.ssl.validFrom, lang)}
+                </span>
               </span>
               <span>
                 <strong>{t.audit.validTo}:</strong>{" "}
-                <span className="font-mono">{formatDateTime(audit.ssl.validTo, lang)}</span>
+                <span suppressHydrationWarning className="font-mono">
+                  {formatDateTime(audit.ssl.validTo, lang)}
+                </span>
               </span>
               {typeof audit.ssl.tls10Supported === "boolean" && (
                 <span>
