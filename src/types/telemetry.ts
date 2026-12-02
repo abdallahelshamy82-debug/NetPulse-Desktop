@@ -364,6 +364,60 @@ export interface SystemTelemetryResult {
 
 export type ScanHistoryType = "full" | "audit" | "dns" | "ports";
 
+export interface TracerouteHop {
+  hop: number;
+  ip: string | null;
+  rttMs: number | null;
+  rtts: (number | null)[];
+  timedOut: boolean;
+  isPrivate: boolean;
+  asn?: string | null;
+  org?: string | null;
+  countryCode?: string | null;
+}
+
+export interface TracerouteResult {
+  target: string;
+  hostname: string;
+  resolvedIp: string;
+  scannedAt: string;
+  durationMs: number;
+  maxHops: number;
+  reachedTarget: boolean;
+  bottleneckHop: number | null;
+  hops: TracerouteHop[];
+}
+
+export interface LanDeviceItem {
+  ip: string;
+  mac: string | null;
+  hostname: string | null;
+  isGateway: boolean;
+  isLocalHost: boolean;
+  openPorts: number[];
+  latencyMs: number | null;
+}
+
+export interface LanScanResult {
+  scannedAt: string;
+  durationMs: number;
+  interfaceName: string;
+  localIp: string;
+  subnetCidr: string;
+  gatewayIp: string | null;
+  devices: LanDeviceItem[];
+}
+
+export interface AppUpdateInfo {
+  currentVersion: string;
+  latestVersion: string | null;
+  updateAvailable: boolean;
+  releaseUrl: string | null;
+  downloadUrl: string | null;
+  checkedAt: string;
+  error?: string;
+}
+
 export interface ScanHistoryEntry {
   id: string;
   type: ScanHistoryType;

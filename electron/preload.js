@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld("netpulseElectron", {
   getAppInfo: () => ipcRenderer.invoke("app:get-info"),
   getSystemTelemetry: () => ipcRenderer.invoke("telemetry:system"),
   openExternal: (url) => ipcRenderer.invoke("app:open-external", url),
+  checkForUpdate: () => ipcRenderer.invoke("app:check-update"),
+  installUpdate: (downloadUrl) => ipcRenderer.invoke("app:install-update", downloadUrl),
   exportPdf: (suggestedName) => ipcRenderer.invoke("window:export-pdf", suggestedName),
   onMaximizedChange: (callback) => {
     const listener = (_event, isMaximized) => callback(isMaximized);

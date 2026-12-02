@@ -12,6 +12,7 @@ import {
 } from "@/lib/history";
 import { DEFAULT_SCAN_PORTS, parseTargetHost } from "@/lib/validators";
 import type {
+  AppUpdateInfo,
   AuditResult,
   DnsPingResult,
   PortScanResult,
@@ -25,13 +26,31 @@ import { DesktopSidebar, type ModuleKey } from "@/components/shell/DesktopSideba
 import { SslAuditPanel } from "@/components/panels/SslAuditPanel";
 import { DnsRadarPanel } from "@/components/panels/DnsRadarPanel";
 import { PortScannerPanel } from "@/components/panels/PortScannerPanel";
+import { ComparePanel } from "@/components/panels/ComparePanel";
+import { NetworkToolsPanel } from "@/components/panels/NetworkToolsPanel";
 import { SystemTelemetryPanel } from "@/components/panels/SystemTelemetryPanel";
 import { HistoryPanel } from "@/components/panels/HistoryPanel";
 import { PrintableReport } from "@/components/report/PrintableReport";
 
-const VALID_TABS = new Set<ModuleKey>(["audit", "dns", "ports", "system", "history"]);
+const VALID_TABS = new Set<ModuleKey>([
+  "audit",
+  "dns",
+  "ports",
+  "compare",
+  "network",
+  "system",
+  "history",
+]);
 
-export function NetPulseWorkspace() {
+interface NetPulseWorkspaceProps {
+  initialTarget?: string;
+  initialAudit?: AuditResult | null;
+}
+
+export function NetPulseWorkspace({
+  initialTarget,
+  initialAudit = null,
+}: NetPulseWorkspaceProps = {}) {
   const [lang, setLang] = useState<Locale>("en");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [isElectron, setIsElectron] = useState(false);
@@ -39,6 +58,8 @@ export function NetPulseWorkspace() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [urlHydrated, setUrlHydrated] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
+  const [updatingApp, setUpdatingApp] = useState(false);
   const mainScrollRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -46,11 +67,11 @@ export function NetPulseWorkspace() {
   }, [activeModule]);
 
   // Shared Target Input
-  const [target, setTarget] = useState("magixa.tech");
+  const [target, setTarget] = useState(initialTarget || "magixa.tech");
   const [pulsesCount, setPulsesCount] = useState(6);
 
   // Live Telemetry States
-  const [auditResult, setAuditResult] = useState<AuditResult | null>(null);
+  const [auditResult, setAuditResult] = useState<AuditResult | null>(initialAudit);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
 
@@ -111,12 +132,13 @@ export function NetPulseWorkspace() {
     const electronDetected = Boolean(window.netpulseElectron?.isElectron);
     if (electronDetected) {
       setIsElectron(true);
+      window.netpulseElectron?.checkForUpdate?.().then(setUpdateInfo).catch(() => undefined);
     }
 
     try {
       const params = new URLSearchParams(window.location.search);
       const qTarget = params.get("target")?.trim();
-      if (qTarget) {
+      if (qTarget && !initialTarget) {
         const parsed = parseTargetHost(qTarget);
         if (parsed.ok) {
           setTarget(parsed.data.hostname);
@@ -132,12 +154,15 @@ export function NetPulseWorkspace() {
 
     setHistoryEntries(loadScanHistory());
     setUrlHydrated(true);
-  }, []);
+  }, [initialTarget]);
 
-  // Keep web URL synchronized with target & active tab so links are directly shareable
+  // Keep web URL synchronized with target & active tab on root path
   useEffect(() => {
     if (!urlHydrated || isElectron) return;
     try {
+      if (initialTarget && window.location.pathname.startsWith("/report/")) {
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       if (displayTarget) {
         params.set("target", displayTarget);
@@ -150,11 +175,11 @@ export function NetPulseWorkspace() {
     } catch {
       // Ignore history API restrictions
     }
-  }, [urlHydrated, isElectron, displayTarget, activeModule]);
+  }, [urlHydrated, isElectron, displayTarget, activeModule, initialTarget]);
 
-  // If Cloud Web disables local hardware telemetry, redirect away from hidden system tab
+  // If Cloud Web disables local hardware telemetry, redirect away from hidden system/network tabs
   useEffect(() => {
-    if (systemCloudDisabled && activeModule === "system") {
+    if (systemCloudDisabled && (activeModule === "system" || activeModule === "network")) {
       setActiveModule("audit");
     }
   }, [systemCloudDisabled, activeModule]);
@@ -187,14 +212,43 @@ export function NetPulseWorkspace() {
 
   const handleCopyShareLink = useCallback(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams();
-    if (displayTarget) params.set("target", displayTarget);
-    params.set("tab", activeModule);
-    const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    const isPublicDomain =
+      Boolean(displayTarget) &&
+      !/^\d+(\.\d+){3}$/.test(displayTarget) &&
+      !displayTarget.includes(":") &&
+      displayTarget !== "localhost";
+    const shareUrl =
+      activeModule === "audit" && isPublicDomain
+        ? `${window.location.origin}/report/${encodeURIComponent(displayTarget)}`
+        : `${window.location.origin}/?target=${encodeURIComponent(displayTarget)}&tab=${activeModule}`;
     navigator.clipboard?.writeText(shareUrl).catch(() => undefined);
     setShareCopied(true);
     setTimeout(() => setShareCopied(false), 1600);
   }, [displayTarget, activeModule]);
+
+  const handleInstallUpdate = useCallback(async () => {
+    if (!updateInfo?.downloadUrl || !window.netpulseElectron?.installUpdate) return;
+    setUpdatingApp(true);
+    try {
+      await window.netpulseElectron.installUpdate(updateInfo.downloadUrl);
+    } finally {
+      setUpdatingApp(false);
+    }
+  }, [updateInfo]);
+
+  const previousAuditForCurrent = useMemo(() => {
+    if (!auditResult) return null;
+    const match = historyEntries.find(
+      (h) =>
+        (h.type === "audit" || h.type === "full") &&
+        h.hostname === auditResult.hostname &&
+        h.scannedAt !== auditResult.scannedAt &&
+        typeof h.score === "number" &&
+        h.grade
+    );
+    if (!match || typeof match.score !== "number" || !match.grade) return null;
+    return { score: match.score, grade: match.grade, scannedAt: match.scannedAt };
+  }, [auditResult, historyEntries]);
 
   // Safe JSON response parser for API diagnostics (handles 504 HTML/text gateways cleanly)
   const readJsonSafe = useCallback(
@@ -531,7 +585,7 @@ export function NetPulseWorkspace() {
   // Export Structured JSON Report
   const handleExportJson = useCallback(() => {
     const bundle = {
-      exportedBy: isElectron ? "NetPulse Desktop v1.2.1" : "NetPulse Web v1.2.1",
+      exportedBy: isElectron ? "NetPulse Desktop v2.0.0" : "NetPulse Web v2.0.0",
       exportedAt: new Date().toISOString(),
       target,
       audit: auditResult,
@@ -603,6 +657,9 @@ export function NetPulseWorkspace() {
           fullScanLoading={fullScanLoading}
           fullScanStage={fullScanStage}
           shareCopied={shareCopied}
+          updateInfo={updateInfo}
+          updatingApp={updatingApp}
+          onInstallUpdate={() => void handleInstallUpdate()}
           onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           onToggleLang={() => setLang((prev) => (prev === "en" ? "ar" : "en"))}
           onOpenReport={() => setReportOpen(true)}
@@ -645,6 +702,7 @@ export function NetPulseWorkspace() {
                       target={target}
                       onTargetChange={setTarget}
                       result={auditResult}
+                      previousAudit={previousAuditForCurrent}
                       loading={auditLoading}
                       error={auditError}
                       onRunAudit={(override) => void runAudit(override)}
@@ -682,6 +740,18 @@ export function NetPulseWorkspace() {
                       timeoutMode={portTimeoutMode}
                       onTimeoutModeChange={setPortTimeoutMode}
                       onRunPortScan={(tOv, pOv, mOv) => void runPortScan(tOv, pOv, mOv)}
+                    />
+                  )}
+
+                  {activeModule === "compare" && <ComparePanel t={t} lang={lang} />}
+
+                  {activeModule === "network" && (
+                    <NetworkToolsPanel
+                      t={t}
+                      lang={lang}
+                      target={target}
+                      onTargetChange={setTarget}
+                      cloudDisabled={systemCloudDisabled}
                     />
                   )}
 
@@ -758,7 +828,7 @@ export function NetPulseWorkspace() {
                 </strong>
               </span>
             )}
-            <span className="font-mono inline-block ltr-data">v1.2.1</span>
+            <span className="font-mono inline-block ltr-data">v2.0.0</span>
           </div>
         </footer>
       </div>

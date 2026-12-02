@@ -564,7 +564,7 @@ function ReportDocumentBody({
       {/* Footer Disclaimer */}
       <div className="pt-4 border-t border-slate-300 text-[10px] text-slate-500 flex items-center justify-between gap-4">
         <span>{t.report.footerDisclaimer}</span>
-        <span className="font-mono shrink-0 ltr-data">NetPulse v1.2.1</span>
+        <span className="font-mono shrink-0 ltr-data">NetPulse v2.0.0</span>
       </div>
     </div>
   );

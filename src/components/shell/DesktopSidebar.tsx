@@ -12,13 +12,22 @@ import {
   Download,
   ArrowDown,
   ArrowUp,
+  GitCompareArrows,
+  Route,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import type { SystemTelemetryResult } from "@/types/telemetry";
 import { formatByteRate } from "@/lib/cn";
 import { DESKTOP_RELEASE_URL } from "@/components/shell/DesktopTitleBar";
 
-export type ModuleKey = "audit" | "dns" | "ports" | "system" | "history";
+export type ModuleKey =
+  | "audit"
+  | "dns"
+  | "ports"
+  | "compare"
+  | "network"
+  | "system"
+  | "history";
 
 interface DesktopSidebarProps {
   t: Dictionary;
@@ -70,9 +79,21 @@ export const DesktopSidebar = React.memo(function DesktopSidebar({
       sub: t.nav.portsShort,
       icon: Network,
     },
+    {
+      key: "compare",
+      label: t.nav.compare,
+      sub: t.nav.compareShort,
+      icon: GitCompareArrows,
+    },
     ...(systemCloudDisabled
       ? []
       : [
+          {
+            key: "network" as const,
+            label: t.nav.network,
+            sub: t.nav.networkShort,
+            icon: Route,
+          },
           {
             key: "system" as const,
             label: t.nav.system,

@@ -1,4 +1,4 @@
-import type { SystemTelemetryResult } from "./telemetry";
+import type { AppUpdateInfo, SystemTelemetryResult } from "./telemetry";
 
 export interface NetPulseElectronAPI {
   isElectron: boolean;
@@ -17,6 +17,12 @@ export interface NetPulseElectronAPI {
   }>;
   getSystemTelemetry: () => Promise<SystemTelemetryResult>;
   openExternal: (url: string) => Promise<boolean>;
+  checkForUpdate: () => Promise<AppUpdateInfo>;
+  installUpdate: (downloadUrl: string) => Promise<{
+    ok: boolean;
+    filePath?: string;
+    error?: string;
+  }>;
   exportPdf: (suggestedName?: string) => Promise<{
     ok?: boolean;
     saved: boolean;

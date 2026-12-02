@@ -35,7 +35,7 @@ function pruneStaleEntries(now: number) {
 
 export function enforceCloudRateLimit(
   req: NextRequest,
-  scope: "audit" | "dns" | "ports",
+  scope: "audit" | "dns" | "ports" | "badge",
   maxPerMinute: number
 ): NextResponse | null {
   if (!isCloudEnvironment()) {

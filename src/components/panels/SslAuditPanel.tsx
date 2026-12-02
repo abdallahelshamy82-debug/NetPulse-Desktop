@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ShieldCheck,
@@ -24,10 +24,25 @@ import {
   Layers,
   Cloud,
   Monitor,
+  Code2,
+  Award,
+  ExternalLink,
+  TrendingUp,
+  TrendingDown,
 } from "lucide-react";
-import type { AuditResult, CookieIssueCode, SecurityHeaderCheck } from "@/types/telemetry";
+import type {
+  AuditResult,
+  CookieIssueCode,
+  SecurityGrade,
+  SecurityHeaderCheck,
+} from "@/types/telemetry";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { formatDateTime } from "@/lib/cn";
+import {
+  detectRecommendedPlatform,
+  generateSecurityFixConfig,
+  type FixPlatform,
+} from "@/lib/fix-generator";
 import { ScoreGauge, getGradePalette } from "@/components/charts/ScoreGauge";
 
 interface SslAuditPanelProps {
@@ -36,6 +51,7 @@ interface SslAuditPanelProps {
   target: string;
   onTargetChange: (val: string) => void;
   result: AuditResult | null;
+  previousAudit?: { score: number; grade: SecurityGrade; scannedAt: string } | null;
   loading: boolean;
   error: string | null;
   onRunAudit: (targetOverride?: string) => void;
@@ -45,12 +61,21 @@ interface SslAuditPanelProps {
 
 const QUICK_DOMAINS = ["magixa.tech", "github.com", "cloudflare.com", "google.com"];
 
+const FIX_PLATFORMS: Array<{ id: FixPlatform; label: string }> = [
+  { id: "nextjs", label: "Next.js" },
+  { id: "vercel", label: "Vercel" },
+  { id: "nginx", label: "Nginx" },
+  { id: "apache", label: "Apache" },
+  { id: "cloudflare", label: "Cloudflare" },
+];
+
 export function SslAuditPanel({
   t,
   lang,
   target,
   onTargetChange,
   result,
+  previousAudit = null,
   loading,
   error,
   onRunAudit,
@@ -58,8 +83,15 @@ export function SslAuditPanel({
   onExportJson,
 }: SslAuditPanelProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [fixPlatform, setFixPlatform] = useState<FixPlatform>("nextjs");
   const isAr = lang === "ar";
   const proseDir = isAr ? "rtl" : "ltr";
+
+  useEffect(() => {
+    if (result) {
+      setFixPlatform(detectRecommendedPlatform(result));
+    }
+  }, [result]);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard?.writeText(text).catch(() => undefined);
@@ -266,6 +298,35 @@ export function SslAuditPanel({
                   grade={result.grade}
                   label={t.audit.overallScore}
                 />
+                {previousAudit && (
+                  <div className="flex items-center justify-center mt-1.5">
+                    {(() => {
+                      const delta = result.score - previousAudit.score;
+                      return (
+                        <span
+                          dir={proseDir}
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            delta > 0
+                              ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/25"
+                              : delta < 0
+                                ? "bg-rose-500/15 text-rose-500 border-rose-500/25"
+                                : "bg-canvas-subtle text-ink-muted border-stroke"
+                          }`}
+                        >
+                          {delta > 0 ? (
+                            <TrendingUp className="w-3 h-3" />
+                          ) : delta < 0 ? (
+                            <TrendingDown className="w-3 h-3" />
+                          ) : null}
+                          <span className="font-mono ltr-data">
+                            {delta > 0 ? `+${delta}` : delta} {t.audit.ptsUnit}
+                          </span>{" "}
+                          <span>{t.audit.prevScanDelta}</span>
+                        </span>
+                      );
+                    })()}
+                  </div>
+                )}
                 {result.grade === "F" &&
                   typeof result.rawScore === "number" &&
                   result.rawScore > result.score && (
@@ -1065,6 +1126,158 @@ export function SslAuditPanel({
               ))}
             </div>
           </div>
+
+          {/* 1-Click Auto-Fix Server Configuration Generator */}
+          {(result.issuesCount.fail + result.issuesCount.warn > 0 ||
+            result.http.techDisclosureWarning) &&
+            (() => {
+              const generated = generateSecurityFixConfig(result, fixPlatform);
+              return (
+                <div className="rounded-xl bg-canvas-elevated border border-stroke p-5 shadow-panel space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stroke">
+                    <div className="flex items-center gap-2">
+                      <Code2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <div>
+                        <h2 dir={proseDir} className="text-sm font-bold text-ink">
+                          {t.audit.autoFixTitle}
+                        </h2>
+                        <p dir={proseDir} className="text-[11px] text-ink-secondary">
+                          {t.audit.autoFixDesc}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      dir={proseDir}
+                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/25"
+                    >
+                      {t.audit.projectedScore}:{" "}
+                      <strong className="font-mono inline-block ltr-data">
+                        {generated.projectedGrade} ({generated.projectedScore}/100)
+                      </strong>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {FIX_PLATFORMS.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setFixPlatform(p.id)}
+                          className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold border transition-colors ${
+                            fixPlatform === p.id
+                              ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/40"
+                              : "bg-canvas-subtle text-ink-secondary border-stroke hover:border-stroke-strong"
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(`autofix-${fixPlatform}`, generated.code)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 transition-colors"
+                    >
+                      {copiedId === `autofix-${fixPlatform}` ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          {t.common.copied}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          {t.common.copy} ({generated.filename})
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <pre
+                    dir="ltr"
+                    className="p-3.5 rounded-lg bg-canvas border border-stroke text-[11px] font-mono text-cyan-600 dark:text-cyan-300 overflow-x-auto ltr-data leading-relaxed"
+                  >
+                    {generated.code}
+                  </pre>
+                </div>
+              );
+            })()}
+
+          {/* Live Embeddable Security Badge & Public Report Link */}
+          {!/^\d+(\.\d+){3}$/.test(result.hostname) &&
+            !result.hostname.includes(":") &&
+            result.hostname !== "localhost" && (() => {
+              const publicOrigin =
+                typeof window !== "undefined" && !window.netpulseElectron?.isElectron
+                  ? window.location.origin
+                  : "https://netpulse.magixa.tech";
+              const reportPath = `/report/${encodeURIComponent(result.hostname)}`;
+              const fullReportUrl = `${publicOrigin}${reportPath}`;
+              const badgeUrl = `${publicOrigin}/api/badge/${encodeURIComponent(result.hostname)}`;
+              const mdSnippet = `[![NetPulse Security](${badgeUrl})](${fullReportUrl})`;
+              const htmlSnippet = `<a href="${fullReportUrl}" target="_blank" rel="noopener"><img src="${badgeUrl}" alt="NetPulse Security Grade" /></a>`;
+
+              return (
+                <div className="rounded-xl bg-canvas-elevated border border-stroke p-5 shadow-panel flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <Award className="w-4 h-4 text-cyan-500 shrink-0" />
+                      <h2 dir={proseDir} className="text-sm font-bold text-ink">
+                        {t.audit.badgeTitle}
+                      </h2>
+                    </div>
+                    <p dir={proseDir} className="text-xs text-ink-secondary">
+                      {t.audit.badgeDesc}
+                    </p>
+                    <div className="pt-1 flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/badge/${encodeURIComponent(result.hostname)}`}
+                        alt={`NetPulse Security Badge for ${result.hostname}`}
+                        className="h-5"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleCopy("badge-md", mdSnippet)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-canvas-subtle hover:bg-stroke text-ink border border-stroke transition-colors"
+                    >
+                      {copiedId === "badge-md" ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-cyan-500" />
+                      )}
+                      <span dir={proseDir}>{t.audit.copyMarkdown}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy("badge-html", htmlSnippet)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-canvas-subtle hover:bg-stroke text-ink border border-stroke transition-colors"
+                    >
+                      {copiedId === "badge-html" ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-cyan-500" />
+                      )}
+                      <span dir={proseDir}>{t.audit.copyHtml}</span>
+                    </button>
+                    <a
+                      href={fullReportUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span dir={proseDir}>{t.audit.openPublicReport}</span>
+                    </a>
+                  </div>
+                </div>
+              );
+            })()}
         </motion.div>
       )}
     </div>

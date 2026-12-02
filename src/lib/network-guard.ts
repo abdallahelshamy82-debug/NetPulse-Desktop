@@ -7,7 +7,8 @@ export type NetworkGuardErrorCode =
   | "SSRF_BLOCKED"
   | "DNS_FAILED"
   | "DNS_TIMEOUT"
-  | "INVALID_PROTOCOL";
+  | "INVALID_PROTOCOL"
+  | "INVALID_TARGET";
 
 export class NetworkGuardError extends Error {
   public readonly statusCode: number;

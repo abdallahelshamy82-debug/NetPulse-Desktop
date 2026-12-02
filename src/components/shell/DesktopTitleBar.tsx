@@ -15,8 +15,10 @@ import {
   Download,
   Share2,
   Check,
+  ArrowUpCircle,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n";
+import type { AppUpdateInfo } from "@/types/telemetry";
 
 export const DESKTOP_RELEASE_URL = "/download/windows";
 
@@ -31,6 +33,9 @@ interface DesktopTitleBarProps {
   fullScanLoading: boolean;
   fullScanStage?: string | null;
   shareCopied?: boolean;
+  updateInfo?: AppUpdateInfo | null;
+  updatingApp?: boolean;
+  onInstallUpdate?: () => void;
   onToggleTheme: () => void;
   onToggleLang: () => void;
   onOpenReport: () => void;
@@ -50,6 +55,9 @@ export function DesktopTitleBar({
   fullScanLoading,
   fullScanStage = null,
   shareCopied = false,
+  updateInfo = null,
+  updatingApp = false,
+  onInstallUpdate,
   onToggleTheme,
   onToggleLang,
   onOpenReport,
@@ -190,6 +198,22 @@ export function DesktopTitleBar({
                 <span dir={proseDir}>{t.controls.shareLink}</span>
               </>
             )}
+          </button>
+        )}
+
+        {isElectron && updateInfo?.updateAvailable && updateInfo.latestVersion && onInstallUpdate && (
+          <button
+            type="button"
+            disabled={updatingApp}
+            onClick={onInstallUpdate}
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md text-[11px] font-semibold bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 transition-colors"
+          >
+            <ArrowUpCircle className="w-3.5 h-3.5" />
+            <span dir={proseDir}>
+              {updatingApp
+                ? t.controls.updating
+                : `${t.controls.updateReady} v${updateInfo.latestVersion}`}
+            </span>
           </button>
         )}
 

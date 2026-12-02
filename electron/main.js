@@ -8,6 +8,7 @@ const {
   stopTelemetryCollector,
   getSystemTelemetry,
 } = require("./telemetry");
+const { checkForUpdate, downloadFile, buildTempInstallerPath } = require("./updater");
 
 let mainWindow = null;
 let serverProcess = null;
@@ -279,6 +280,35 @@ ipcMain.handle("app:open-external", async (event, url) => {
     return true;
   }
   return false;
+});
+
+ipcMain.handle("app:check-update", async (event) => {
+  assertTrustedSender(event);
+  return checkForUpdate(app.getVersion());
+});
+
+ipcMain.handle("app:install-update", async (event, downloadUrl) => {
+  assertTrustedSender(event);
+  if (typeof downloadUrl !== "string" || !downloadUrl.startsWith("https://")) {
+    return { ok: false, error: "Invalid download URL." };
+  }
+  try {
+    const destPath = buildTempInstallerPath(app.getPath("temp"));
+    await downloadFile(downloadUrl, destPath);
+    const openErr = await shell.openPath(destPath);
+    if (openErr) {
+      return { ok: false, error: openErr };
+    }
+    setTimeout(() => {
+      app.quit();
+    }, 600);
+    return { ok: true, filePath: destPath };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 });
 
 ipcMain.handle("window:export-pdf", async (event, suggestedName) => {

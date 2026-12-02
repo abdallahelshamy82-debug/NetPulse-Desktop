@@ -9,6 +9,7 @@
 
 # Electron build artifacts
 /dist-electron/
+/.test-dist/
 
 # Environment variables
 .env

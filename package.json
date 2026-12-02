@@ -1,6 +1,6 @@
 {
   "name": "netpulse-desktop",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "description": "NetPulse Desktop — Network Telemetry, SSL & Cybersecurity Diagnostic Suite",
   "author": "Magixa <support@magixa.tech>",
   "private": true,
@@ -11,6 +11,7 @@
     "start": "next start -H 127.0.0.1 -p 3000",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test tests/core.test.mjs",
     "electron:dev": "concurrently -k -n NEXT,ELECTRON -c cyan,magenta \"npm run dev\" \"wait-on http://127.0.0.1:3000 && cross-env ELECTRON_START_URL=http://127.0.0.1:3000 electron .\"",
     "electron:start": "concurrently -k -n NEXT,ELECTRON -c cyan,green \"npm run start\" \"wait-on http://127.0.0.1:3000 && cross-env ELECTRON_START_URL=http://127.0.0.1:3000 electron .\"",
     "electron:pack": "cross-env ELECTRON_BUILD=1 npm run build && node scripts/prepare-standalone.js && electron-builder --dir",

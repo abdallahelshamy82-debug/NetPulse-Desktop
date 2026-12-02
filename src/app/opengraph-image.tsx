@@ -44,7 +44,7 @@ export default function OpenGraphImage() {
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: "34px", fontWeight: 800, letterSpacing: "-0.02em" }}>
-              NetPulse v1.2
+              NetPulse v2.0
             </span>
             <span style={{ fontSize: "18px", color: "#22D3EE" }}>
               Live Network Telemetry &amp; Cybersecurity Suite

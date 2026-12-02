@@ -1,8 +1,9 @@
-# NetPulse v1.2.1 (Web & Windows Desktop)
+# NetPulse v2.0.0 (Web & Windows Desktop)
 
 **Network Telemetry, SSL/TLS Auditing, DNS Profiling & Cybersecurity Diagnostic Suite**
 
 - **Live Web App (Custom Domain & Vercel):** [https://netpulse.magixa.tech](https://netpulse.magixa.tech) ([Vercel Mirror](https://netpulse-desktop-six.vercel.app))
+- **Public SEO Security Reports:** [e.g. `netpulse.magixa.tech/report/github.com`](https://netpulse.magixa.tech/report/github.com) • **Live SVG Badges:** `/api/badge/[domain]`
 - **Direct Windows Installer (`.exe`):** [Download `NetPulse-Desktop-Setup.exe`](https://netpulse.magixa.tech/download/windows) | [GitHub Releases](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)
 
 NetPulse is a hybrid **Next.js 15 (App Router)** + **Electron 35** diagnostic workbench engineered around real Node.js network sockets (`tls`, `https`, `http`, `dns`, `net`) and native OS hardware telemetry — with **zero mock data**. It ships both as a purpose-built **Web diagnostic platform** (with shareable `?target=...&tab=...` links, Cloud Probe region badges, client-side Browser RTT comparison, and sliding-window rate limiting) and as a standalone **Windows Desktop application** from a single codebase.
@@ -40,8 +41,8 @@ NetPulse is a hybrid **Next.js 15 (App Router)** + **Electron 35** diagnostic wo
    - On Windows, spawns a single persistent `C:\Windows\System32\typeperf.exe` collector (`% Processor Utility`, `% Processor Performance` live Turbo clock, and live Network Interface RX/TX bytes/sec) matching Windows Task Manager with zero per-poll CPU spikes, paired with continuous per-core delta sampling, usable physical RAM, Private Working Set App Memory, native System Disk space (`fs.statfs`), and live network adapters (`IPv4`, `IPv6`, `MAC`, `CIDR`).
    - Guarantees zero-orphan teardown (`before-quit` kills both the `typeperf.exe` child and the entire embedded Next.js process tree via Windows `taskkill.exe /T /F`).
 
-5. **Offline Arabic (RTL) & English Printable PDF Reports + JSON Export + History**
-   - Exports formatted A4 engineering security reports (`PrintableReport.tsx`) in either **Arabic (`dir="rtl"`)** or **English (`dir="ltr"`)** with self-hosted offline fonts, one-click structured JSON telemetry bundles, and persistent `localStorage` scan history (`HistoryPanel.tsx`).
+5. **Offline Arabic (RTL) & English Printable PDF Reports + Domain Comparison + Auto-Fix Generator**
+   - Exports formatted A4 engineering security reports (`PrintableReport.tsx`) in either **Arabic (`dir="rtl"`)** or **English (`dir="ltr"`)**, **1-Click Auto-Fix Server Configs** (`Next.js`, `Vercel`, `Nginx`, `Apache`, `Cloudflare`) with projected grade simulation, **Side-by-Side Domain Comparison**, public SSR `/report/[domain]` pages, embeddable SVG badges (`/api/badge/[domain]`), and **Desktop Visual Traceroute + Local LAN/Wi-Fi ARP Scanner + GitHub Releases Auto-Updater**.
 
 ---
 
