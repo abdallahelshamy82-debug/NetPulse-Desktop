@@ -340,15 +340,19 @@ export function ComparePanel({ t, lang }: ComparePanelProps) {
                     <td dir={proseDir} className="py-2.5 px-4 font-medium text-ink-secondary">
                       {t.audit.legacyTlsLabel}
                     </td>
-                    <td dir={proseDir} className="py-2.5 px-4">
-                      {resA.audit.ssl.tls10Supported || resA.audit.ssl.tls11Supported
-                        ? t.audit.legacyTlsEnabled
-                        : t.audit.legacyTlsDisabled}
+                    <td className="py-2.5 px-4 text-left">
+                      <span dir={proseDir} className="inline-block">
+                        {resA.audit.ssl.tls10Supported || resA.audit.ssl.tls11Supported
+                          ? t.audit.legacyTlsEnabled
+                          : t.audit.legacyTlsDisabled}
+                      </span>
                     </td>
-                    <td dir={proseDir} className="py-2.5 px-4">
-                      {resB.audit.ssl.tls10Supported || resB.audit.ssl.tls11Supported
-                        ? t.audit.legacyTlsEnabled
-                        : t.audit.legacyTlsDisabled}
+                    <td className="py-2.5 px-4 text-left">
+                      <span dir={proseDir} className="inline-block">
+                        {resB.audit.ssl.tls10Supported || resB.audit.ssl.tls11Supported
+                          ? t.audit.legacyTlsEnabled
+                          : t.audit.legacyTlsDisabled}
+                      </span>
                     </td>
                   </tr>
                   <tr>

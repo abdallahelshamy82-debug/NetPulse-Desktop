@@ -84,8 +84,15 @@ export function SslAuditPanel({
 }: SslAuditPanelProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [fixPlatform, setFixPlatform] = useState<FixPlatform>("nextjs");
+  const [publicOrigin, setPublicOrigin] = useState("https://netpulse.magixa.tech");
   const isAr = lang === "ar";
   const proseDir = isAr ? "rtl" : "ltr";
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && !window.netpulseElectron?.isElectron) {
+      setPublicOrigin(window.location.origin);
+    }
+  }, []);
 
   useEffect(() => {
     if (result) {
@@ -606,7 +613,11 @@ export function SslAuditPanel({
                   <div dir={proseDir} className={`text-[11px] text-ink-muted ${isAr ? "text-right" : ""}`}>
                     {t.audit.validFrom}
                   </div>
-                  <div dir={proseDir} className={`text-xs font-mono text-ink mt-1 leading-snug ${isAr ? "text-right" : ""}`}>
+                  <div
+                    dir={proseDir}
+                    suppressHydrationWarning
+                    className={`text-xs font-mono text-ink mt-1 leading-snug ${isAr ? "text-right" : ""}`}
+                  >
                     {formatDateTime(result.ssl.validFrom, lang)}
                   </div>
                 </div>
@@ -615,7 +626,11 @@ export function SslAuditPanel({
                   <div dir={proseDir} className={`text-[11px] text-ink-muted ${isAr ? "text-right" : ""}`}>
                     {t.audit.validTo}
                   </div>
-                  <div dir={proseDir} className={`text-xs font-mono text-ink mt-1 leading-snug ${isAr ? "text-right" : ""}`}>
+                  <div
+                    dir={proseDir}
+                    suppressHydrationWarning
+                    className={`text-xs font-mono text-ink mt-1 leading-snug ${isAr ? "text-right" : ""}`}
+                  >
                     {formatDateTime(result.ssl.validTo, lang)}
                   </div>
                 </div>
@@ -827,7 +842,11 @@ export function SslAuditPanel({
                 </div>
                 <div className="text-[11px] font-mono text-ink-secondary mt-0.5 flex items-start gap-1.5">
                   <Clock className="w-3 h-3 shrink-0 mt-0.5" />
-                  <span dir={proseDir} className={`leading-snug break-words flex-1 ${isAr ? "text-right" : ""}`}>
+                  <span
+                    dir={proseDir}
+                    suppressHydrationWarning
+                    className={`leading-snug break-words flex-1 ${isAr ? "text-right" : ""}`}
+                  >
                     {formatDateTime(result.scannedAt, lang)}
                   </span>
                 </div>
@@ -901,7 +920,10 @@ export function SslAuditPanel({
                     )}
                   </div>
                   {result.domainRegistration?.expiresAt && (
-                    <div className="text-[10px] font-mono text-ink-muted mt-0.5 ltr-data truncate">
+                    <div
+                      suppressHydrationWarning
+                      className="text-[10px] font-mono text-ink-muted mt-0.5 ltr-data truncate"
+                    >
                       {formatDateTime(result.domainRegistration.expiresAt, lang)}
                     </div>
                   )}
@@ -1208,10 +1230,6 @@ export function SslAuditPanel({
           {!/^\d+(\.\d+){3}$/.test(result.hostname) &&
             !result.hostname.includes(":") &&
             result.hostname !== "localhost" && (() => {
-              const publicOrigin =
-                typeof window !== "undefined" && !window.netpulseElectron?.isElectron
-                  ? window.location.origin
-                  : "https://netpulse.magixa.tech";
               const reportPath = `/report/${encodeURIComponent(result.hostname)}`;
               const fullReportUrl = `${publicOrigin}${reportPath}`;
               const badgeUrl = `${publicOrigin}/api/badge/${encodeURIComponent(result.hostname)}`;

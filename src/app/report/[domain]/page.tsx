@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { parseTargetHost } from "@/lib/validators";
 import { getSiteUrl } from "@/lib/site-url";
+import { isCloudEnvironment } from "@/lib/network-guard";
 import { runDomainAudit } from "@/lib/server/audit-engine";
 import { NetPulseWorkspace } from "@/components/NetPulseWorkspace";
 
@@ -108,7 +109,11 @@ export default async function DomainReportPage({
           </p>
         )}
       </section>
-      <NetPulseWorkspace initialTarget={hostname} initialAudit={audit} />
+      <NetPulseWorkspace
+        initialTarget={hostname}
+        initialAudit={audit}
+        initialCloudMode={isCloudEnvironment()}
+      />
     </>
   );
 }

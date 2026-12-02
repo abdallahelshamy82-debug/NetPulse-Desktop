@@ -45,11 +45,13 @@ const VALID_TABS = new Set<ModuleKey>([
 interface NetPulseWorkspaceProps {
   initialTarget?: string;
   initialAudit?: AuditResult | null;
+  initialCloudMode?: boolean;
 }
 
 export function NetPulseWorkspace({
   initialTarget,
   initialAudit = null,
+  initialCloudMode = false,
 }: NetPulseWorkspaceProps = {}) {
   const [lang, setLang] = useState<Locale>("en");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -88,9 +90,10 @@ export function NetPulseWorkspace({
   const [systemHistory, setSystemHistory] = useState<TelemetryPoint[]>([]);
   const [systemLoading, setSystemLoading] = useState(false);
   const [systemError, setSystemError] = useState<string | null>(null);
-  const [systemCloudDisabled, setSystemCloudDisabled] = useState(false);
+  const [systemCloudDisabled, setSystemCloudDisabled] = useState(Boolean(initialCloudMode));
   const [autoRefreshSystem, setAutoRefreshSystem] = useState(true);
   const telemetryInFlightRef = useRef(false);
+  const systemInitialFetchedRef = useRef(false);
   const telemetryAbortRef = useRef<AbortController | null>(null);
 
   // History & Report Modal
@@ -277,7 +280,7 @@ export function NetPulseWorkspace({
 
   // Fetch Real OS System Telemetry (IPC in Electron, HTTP in local browser, 403-safe in Cloud)
   const fetchSystemTelemetry = useCallback(async () => {
-    if (telemetryInFlightRef.current) return;
+    if (systemCloudDisabled || telemetryInFlightRef.current) return;
     telemetryInFlightRef.current = true;
     setSystemLoading(true);
 
@@ -350,15 +353,17 @@ export function NetPulseWorkspace({
       telemetryInFlightRef.current = false;
       setSystemLoading(false);
     }
-  }, [readJsonSafe, t.common.timeoutError]);
+  }, [systemCloudDisabled, readJsonSafe, t.common.timeoutError]);
 
-  // Initial one-time fetch on mount
+  // Initial one-time fetch on mount (skipped in Cloud Web builds)
   useEffect(() => {
+    if (systemCloudDisabled || systemInitialFetchedRef.current) return;
+    systemInitialFetchedRef.current = true;
     void fetchSystemTelemetry();
     return () => {
       telemetryAbortRef.current?.abort();
     };
-  }, [fetchSystemTelemetry]);
+  }, [systemCloudDisabled, fetchSystemTelemetry]);
 
   // Sequential recursive polling paused automatically whenever window/tab is hidden
   useEffect(() => {
