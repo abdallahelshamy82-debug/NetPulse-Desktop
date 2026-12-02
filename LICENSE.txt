@@ -1,4 +1,4 @@
-NetPulse Desktop — End-User License Agreement (MIT License)
+MIT License
 
 Copyright (c) 2026 Magixa (https://magixa.tech)
 

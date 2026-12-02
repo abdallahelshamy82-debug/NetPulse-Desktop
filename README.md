@@ -120,12 +120,14 @@ Verify integrity after downloading in PowerShell:
 Get-FileHash .\NetPulse-Desktop-Setup.exe -Algorithm SHA256
 ```
 
-### Code Signing & SmartScreen
+### Code Signing, Privacy & Policies
 
-- **SHA-256 Verification (`SHA256SUMS.txt`)**: Every release publishes the installer's SHA-256 digest so users can confirm the binary is unmodified.
-- **Why self-signed certificates are NOT used**: Self-signed Authenticode certificates are not trusted by Windows or SmartScreen and introduce explicit *"Unknown publisher / Untrusted root"* errors rather than removing warnings.
-- **Trusted Windows Code Signing Options**:
-  - **Custom Authenticode PFX (`CSC_LINK` + `CSC_KEY_PASSWORD`)**: Supply your CA-issued `.pfx` certificate and password in CI/environment variables when running `npm run electron:dist`; `electron-builder` signs both `NetPulse Desktop.exe` and `NetPulse-Desktop-Setup.exe` automatically.
-  - **Microsoft Trusted Signing (~$9.99/mo)** or **SignPath Foundation (free for qualifying open-source projects)** for full Windows SmartScreen reputation.
+- Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+- **Policies & License:** [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md) • [`SECURITY.md`](SECURITY.md) • [`LICENSE`](LICENSE) (MIT)
+- **Automated Windows Signing Pipeline ([`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml)):**
+  - Builds the Windows installer cleanly on GitHub-hosted `windows-latest` runners.
+  - Automatically signs releases via SignPath when GitHub Repository Secret `SIGNPATH_API_TOKEN` and Repository Variable `SIGNPATH_ORGANIZATION_ID` are configured (or supports `CSC_LINK` / `CSC_KEY_PASSWORD` / Microsoft Trusted Signing).
+- **SHA-256 Verification (`SHA256SUMS.txt`):** Every release publishes the installer's SHA-256 digest so users can confirm the binary is unmodified before execution.
+- **Why self-signed certificates are NOT used:** Self-signed Authenticode certificates are not trusted by Windows SmartScreen and introduce explicit *"Unknown publisher / Untrusted root"* errors rather than removing warnings.
 
 > **Packaging Note:** `package.json` uses a custom `scripts/after-pack.js` (`rcedit`) hook to embed the NetPulse application icon and Magixa PE version metadata directly into `NetPulse Desktop.exe` and `NetPulse-Desktop-Setup.exe` without requiring Windows Developer Mode for `winCodeSign` symlink extraction.
