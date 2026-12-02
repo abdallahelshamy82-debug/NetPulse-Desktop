@@ -41,7 +41,7 @@ exports.default = async function afterPack(context) {
     throw new Error(`[after-pack] Missing binary or icon asset (${exePath}, ${iconPath})`);
   }
 
-  const version = context.packager.appInfo.version || "2.0.0";
+  const version = context.packager.appInfo.version || "2.0.1";
   const winVer = `${version.split("-")[0]}.0`;
 
   const rceditArgs = [

@@ -1,4 +1,4 @@
-# NetPulse v2.0.0 (Web & Windows Desktop)
+# NetPulse v2.0.1 (Web & Windows Desktop)
 
 **Network Telemetry, SSL/TLS Auditing, DNS Profiling & Cybersecurity Diagnostic Suite**
 
@@ -107,10 +107,25 @@ npm run electron:dist
 
 ---
 
-## Download (Windows Desktop v1.2.1)
+## Download (Windows Desktop v2.0.1)
 
 Download and run the standard Windows Setup Wizard directly from **`netpulse.magixa.tech`** or **[GitHub Releases](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest)**:
 
 - **Windows Installer (NSIS Setup Wizard x64):** [`NetPulse-Desktop-Setup.exe`](https://netpulse.magixa.tech/download/windows)
+- **Installer Integrity Checksum:** [`SHA256SUMS.txt`](https://github.com/abdallahelshamy82-debug/NetPulse-Desktop/releases/latest/download/SHA256SUMS.txt)
 
-> **Packaging & SmartScreen Note:** `package.json` uses a custom `scripts/after-pack.js` (`rcedit`) hook to embed the NetPulse application icon and Magixa PE version metadata directly into `NetPulse Desktop.exe` and `NetPulse-Desktop-Setup.exe` without requiring Windows Developer Mode for `winCodeSign` symlink extraction. Because release binaries are unsigned portfolio builds unless you supply an Authenticode code-signing certificate, Windows SmartScreen may prompt *More info -> Run anyway* on first launch.
+Verify integrity after downloading in PowerShell:
+
+```powershell
+Get-FileHash .\NetPulse-Desktop-Setup.exe -Algorithm SHA256
+```
+
+### Code Signing & SmartScreen
+
+- **SHA-256 Verification (`SHA256SUMS.txt`)**: Every release publishes the installer's SHA-256 digest so users can confirm the binary is unmodified.
+- **Why self-signed certificates are NOT used**: Self-signed Authenticode certificates are not trusted by Windows or SmartScreen and introduce explicit *"Unknown publisher / Untrusted root"* errors rather than removing warnings.
+- **Trusted Windows Code Signing Options**:
+  - **Custom Authenticode PFX (`CSC_LINK` + `CSC_KEY_PASSWORD`)**: Supply your CA-issued `.pfx` certificate and password in CI/environment variables when running `npm run electron:dist`; `electron-builder` signs both `NetPulse Desktop.exe` and `NetPulse-Desktop-Setup.exe` automatically.
+  - **Microsoft Trusted Signing (~$9.99/mo)** or **SignPath Foundation (free for qualifying open-source projects)** for full Windows SmartScreen reputation.
+
+> **Packaging Note:** `package.json` uses a custom `scripts/after-pack.js` (`rcedit`) hook to embed the NetPulse application icon and Magixa PE version metadata directly into `NetPulse Desktop.exe` and `NetPulse-Desktop-Setup.exe` without requiring Windows Developer Mode for `winCodeSign` symlink extraction.
