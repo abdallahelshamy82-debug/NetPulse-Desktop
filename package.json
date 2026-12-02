@@ -16,7 +16,7 @@
     "electron:dev": "concurrently -k -n NEXT,ELECTRON -c cyan,magenta \"npm run dev\" \"wait-on http://127.0.0.1:3000 && cross-env ELECTRON_START_URL=http://127.0.0.1:3000 electron .\"",
     "electron:start": "concurrently -k -n NEXT,ELECTRON -c cyan,green \"npm run start\" \"wait-on http://127.0.0.1:3000 && cross-env ELECTRON_START_URL=http://127.0.0.1:3000 electron .\"",
     "electron:pack": "cross-env ELECTRON_BUILD=1 npm run build && node scripts/prepare-standalone.js && electron-builder --dir",
-    "electron:dist": "cross-env ELECTRON_BUILD=1 npm run build && node scripts/prepare-standalone.js && electron-builder --win"
+    "electron:dist": "cross-env ELECTRON_BUILD=1 npm run build && node scripts/prepare-standalone.js && electron-builder --win --publish never"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -77,7 +77,7 @@
       "perMachine": false,
       "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
-      "license": "LICENSE.txt",
+      "license": "LICENSE",
       "installerIcon": "electron/assets/icon.ico",
       "uninstallerIcon": "electron/assets/icon.ico",
       "installerHeaderIcon": "electron/assets/icon.ico",
