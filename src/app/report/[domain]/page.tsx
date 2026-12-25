@@ -24,7 +24,7 @@ export async function generateMetadata({
   const decoded = decodeURIComponent(rawParam || "").trim();
   const parsed = parseTargetHost(decoded);
   if (!parsed.ok || parsed.data.isIp) {
-    return { title: "Security Report" };
+    return { title: "Security Report", robots: { index: false, follow: true } };
   }
 
   const hostname = parsed.data.hostname;
@@ -41,6 +41,10 @@ export async function generateMetadata({
   return {
     title,
     description,
+    robots: {
+      index: false,
+      follow: true,
+    },
     alternates: {
       canonical: canonicalPath,
     },
